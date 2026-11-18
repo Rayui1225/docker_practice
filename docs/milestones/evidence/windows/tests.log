@@ -1,0 +1,10 @@
+=== RUN   TestOptions
+--- PASS: TestOptions (0.00s)
+=== RUN   TestReportFailuresStayFailed
+--- PASS: TestReportFailuresStayFailed (0.00s)
+=== RUN   TestUnsupportedPlatform
+--- PASS: TestUnsupportedPlatform (0.00s)
+PASS
+=== RUN   TestUsageErrors
+--- PASS: TestUsageErrors (0.00s)
+PASS

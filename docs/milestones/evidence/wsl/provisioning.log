@@ -1,0 +1,7 @@
+CGROUP_PARENT=/sys/fs/cgroup/system.slice/gocontainer-lab.service/lab
+MainPID=182
+CGROUP_PARENT=/sys/fs/cgroup/system.slice/gocontainer-lab.service/lab
+MainPID=182
+Removed "/etc/systemd/system/multi-user.target.wants/gocontainer-lab.service".
+Created symlink /etc/systemd/system/multi-user.target.wants/gocontainer-lab.service → /etc/systemd/system/gocontainer-lab.service.
+CGROUP_PARENT=/sys/fs/cgroup/system.slice/gocontainer-lab.service/lab

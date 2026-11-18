@@ -1,0 +1,50 @@
+{
+  "schemaVersion": 1,
+  "scope": "core",
+  "os": "linux",
+  "arch": "amd64",
+  "goVersion": "go1.27.3",
+  "passed": true,
+  "checks": [
+    {
+      "name": "platform",
+      "status": "pass",
+      "detail": "linux/amd64"
+    },
+    {
+      "name": "root",
+      "status": "pass",
+      "detail": "euid=0"
+    },
+    {
+      "name": "proc",
+      "status": "pass",
+      "detail": "/proc/self/status and /proc/self/exe available"
+    },
+    {
+      "name": "kernel",
+      "status": "pass",
+      "detail": "6.18.33.2-microsoft-standard-WSL2"
+    },
+    {
+      "name": "namespaces",
+      "status": "pass",
+      "detail": "new pid/uts/mnt/ipc namespaces; private propagation; host identities unchanged"
+    },
+    {
+      "name": "cgroup-parent",
+      "status": "pass",
+      "detail": "/sys/fs/cgroup/system.slice/gocontainer-lab.service/lab; cgroup2, unified hierarchy and cpu/memory/pids enabled"
+    },
+    {
+      "name": "cgroup-leaf",
+      "status": "pass",
+      "detail": "created leaf; wrote/read limits; moved own helper; waited helper; removed leaf"
+    },
+    {
+      "name": "swap",
+      "status": "pass",
+      "detail": "memory.swap.max=0 verified"
+    }
+  ]
+}

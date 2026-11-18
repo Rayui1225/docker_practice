@@ -1,0 +1,15 @@
+{
+  "schemaVersion": 1,
+  "scope": "bootstrap",
+  "os": "windows",
+  "arch": "amd64",
+  "goVersion": "go1.27.3",
+  "passed": false,
+  "checks": [
+    {
+      "name": "platform",
+      "status": "fail",
+      "detail": "unsupported platform windows/amd64; requires linux/amd64; dependent probes not run"
+    }
+  ]
+}

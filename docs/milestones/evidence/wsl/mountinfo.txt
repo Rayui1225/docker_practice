@@ -1,0 +1,38 @@
+77 82 0:31 / /usr/lib/modules/6.18.33.2-microsoft-standard-WSL2 rw,nosuid,nodev,noatime - overlay none rw,lowerdir=/modules,upperdir=/lib/modules/6.18.33.2-microsoft-standard-WSL2/rw/upper,workdir=/lib/modules/6.18.33.2-microsoft-standard-WSL2/rw/work,uuid=on
+78 82 0:34 / /mnt/wsl rw,relatime shared:1 - tmpfs none rw
+79 82 0:36 / /usr/lib/wsl/drivers ro,nosuid,nodev,noatime - 9p drivers ro,aname=drivers;fmask=222;dmask=222,cache=0x5,access=client,msize=65536,trans=fd,rfd=8,wfd=8
+82 67 8:48 / / rw,relatime - ext4 /dev/sdd rw,discard,errors=remount-ro,data=ordered
+83 82 0:40 / /mnt/wslg rw,relatime shared:2 - tmpfs none rw
+84 83 8:48 / /mnt/wslg/distro ro,relatime shared:3 - ext4 /dev/sdd rw,discard,errors=remount-ro,data=ordered
+109 82 0:57 / /usr/lib/wsl/lib rw,nosuid,nodev,noatime - overlay none rw,lowerdir=/gpu_lib_packaged:/gpu_lib_inbox,upperdir=/gpu_lib/rw/upper,workdir=/gpu_lib/rw/work,uuid=on
+110 82 0:2 /init /init ro - rootfs rootfs rw,size=16359660k,nr_inodes=4089915
+111 82 0:6 / /dev rw,nosuid,relatime shared:13 - devtmpfs none rw,size=16359660k,nr_inodes=4089915,mode=755
+112 82 0:24 / /sys rw,nosuid,nodev,noexec,noatime shared:14 - sysfs sysfs rw
+113 82 0:61 / /proc rw,nosuid,nodev,noexec,noatime shared:15 - proc proc rw
+114 111 0:62 / /dev/pts rw,nosuid,noexec,noatime shared:16 - devpts devpts rw,gid=5,mode=620,ptmxmode=000
+115 82 0:63 / /run rw,nosuid,nodev shared:17 - tmpfs none rw,mode=755
+116 115 0:64 / /run/lock rw,nosuid,nodev,noexec,noatime shared:18 - tmpfs none rw
+117 115 0:65 / /run/shm rw,nosuid,nodev,noatime shared:19 - tmpfs none rw
+118 111 0:65 / /dev/shm rw,nosuid,nodev,noatime shared:19 - tmpfs none rw
+119 115 0:66 / /run/user rw,nosuid,nodev,noexec,noatime shared:20 - tmpfs none rw,mode=755
+120 113 0:35 / /proc/sys/fs/binfmt_misc rw,relatime shared:21 - binfmt_misc binfmt_misc rw
+122 112 0:25 / /sys/fs/cgroup rw,nosuid,nodev,noexec,relatime shared:23 - cgroup2 cgroup2 rw,nsdelegate
+129 83 0:42 /etc/versions.txt /mnt/wslg/versions.txt rw,relatime shared:24 - overlay none rw,lowerdir=/systemvhd,upperdir=/system/rw/upper,workdir=/system/rw/work,uuid=on
+131 83 0:42 /usr/share/doc /mnt/wslg/doc rw,relatime shared:25 - overlay none rw,lowerdir=/systemvhd,upperdir=/system/rw/upper,workdir=/system/rw/work,uuid=on
+133 82 0:40 /.X11-unix /tmp/.X11-unix ro,relatime shared:2 - tmpfs none rw
+134 82 0:72 / /mnt/c rw,noatime - 9p C:\134 rw,aname=drvfs;path=C:\;uid=0;gid=0;symlinkroot=/mnt/,cache=0x5,access=client,msize=65536,trans=fd,rfd=6,wfd=6
+135 82 0:73 / /mnt/d rw,noatime - 9p D:\134 rw,aname=drvfs;path=D:\;uid=0;gid=0;symlinkroot=/mnt/,cache=0x5,access=client,msize=65536,trans=fd,rfd=6,wfd=6
+136 82 0:74 / /mnt/e rw,noatime - 9p E:\134 rw,aname=drvfs;path=E:\;uid=0;gid=0;symlinkroot=/mnt/,cache=0x5,access=client,msize=65536,trans=fd,rfd=6,wfd=6
+137 82 0:75 / /mnt/f rw,noatime - 9p F:\134 rw,aname=drvfs;path=F:\;uid=0;gid=0;symlinkroot=/mnt/,cache=0x5,access=client,msize=65536,trans=fd,rfd=6,wfd=6
+138 119 0:40 /run/user /run/user rw,relatime shared:2 - tmpfs none rw
+139 111 0:39 / /dev/mqueue rw,nosuid,nodev,noexec,relatime shared:26 - mqueue mqueue rw
+140 112 0:8 / /sys/kernel/debug rw,nosuid,nodev,noexec,relatime shared:27 - debugfs debugfs rw
+141 111 0:76 / /dev/hugepages rw,nosuid,nodev,relatime shared:28 - hugetlbfs hugetlbfs rw,pagesize=2M
+142 112 0:13 / /sys/kernel/tracing rw,nosuid,nodev,noexec,relatime shared:29 - tracefs tracefs rw
+143 112 0:77 / /sys/fs/fuse/connections rw,nosuid,nodev,noexec,relatime shared:30 - fusectl fusectl rw
+144 112 0:22 / /sys/kernel/config rw,nosuid,nodev,noexec,relatime shared:31 - configfs configfs rw
+456 82 8:48 /var/lib/docker /var/lib/docker rw,relatime shared:299 - ext4 /dev/sdd rw,discard,errors=remount-ro,data=ordered
+461 456 0:87 / /var/lib/docker/rootfs/overlayfs/0da0386b0a8a1d5f9c459349d7332b37436992847cda1ed2bca316b7ea775e3b rw,relatime shared:334 - overlay overlay rw,lowerdir=/var/lib/containerd/io.containerd.snapshotter.v1.overlayfs/snapshots/3/fs:/var/lib/containerd/io.containerd.snapshotter.v1.overlayfs/snapshots/2/fs:/var/lib/containerd/io.containerd.snapshotter.v1.overlayfs/snapshots/1/fs,upperdir=/var/lib/containerd/io.containerd.snapshotter.v1.overlayfs/snapshots/4/fs,workdir=/var/lib/containerd/io.containerd.snapshotter.v1.overlayfs/snapshots/4/work
+462 115 0:4 net:[4026532232] /run/docker/netns/a236f9ffd6ce rw shared:335 - nsfs nsfs rw
+578 138 0:103 / /run/user/0 rw,nosuid,nodev,relatime shared:369 - tmpfs tmpfs rw,size=3273084k,nr_inodes=818271,mode=700
+580 83 0:103 / /mnt/wslg/run/user/0 rw,nosuid,nodev,relatime shared:369 - tmpfs tmpfs rw,size=3273084k,nr_inodes=818271,mode=700

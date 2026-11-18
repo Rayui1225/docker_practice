@@ -1,0 +1,9 @@
+/.tools/
+/.cache/
+/bin/
+/testdata/rootfs/
+/testdata/rootfs.previous/
+/testdata/.rootfs-*/
+/artifacts/
+*.exe
+__pycache__/
