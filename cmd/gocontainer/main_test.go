@@ -9,6 +9,11 @@ func TestUsageErrors(t *testing.T) {
 	for _, args := range [][]string{
 		nil,
 		{"run"},
+		{"run", "--", "echo"},
+		{"run", "--hostname", "bad.name", "--", "/bin/echo"},
+		{"run", "--setup-timeout", "0s", "--", "/bin/echo"},
+		{"run", "/bin/echo"},
+		{"run", "--"},
 		{"doctor"},
 		{"doctor", "--scope", "wrong"},
 		{"doctor", "--scope", "bootstrap", "--format", "yaml"},

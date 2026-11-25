@@ -1,0 +1,264 @@
+{
+  "schemaVersion": 1,
+  "milestone": "M1",
+  "timeUTC": "2026-11-18T13:50:11.559962+00:00",
+  "environment": "Linux VM/host",
+  "kernel": "6.17.0-20-generic",
+  "architecture": "x86_64",
+  "osRelease": "PRETTY_NAME=\"Ubuntu 24.04.2 LTS\"\nNAME=\"Ubuntu\"\nVERSION_ID=\"24.04\"\nVERSION=\"24.04.2 LTS (Noble Numbat)\"\nVERSION_CODENAME=noble\nID=ubuntu\nID_LIKE=debian\nHOME_URL=\"https://www.ubuntu.com/\"\nSUPPORT_URL=\"https://help.ubuntu.com/\"\nBUG_REPORT_URL=\"https://bugs.launchpad.net/ubuntu/\"\nPRIVACY_POLICY_URL=\"https://www.ubuntu.com/legal/terms-and-policies/privacy-policy\"\nUBUNTU_CODENAME=noble\nLOGO=ubuntu-logo\n",
+  "goVersion": "go version go1.27.3 linux/amd64",
+  "toolchain": {
+    "schemaVersion": 1,
+    "go": {
+      "version": "1.27.3",
+      "os": "linux",
+      "arch": "amd64",
+      "url": "https://go.dev/dl/go1.27.3.linux-amd64.tar.gz",
+      "sha256": "65efbc80fdc1fa2cd2631cad5b481777a68e8725f34e89f50fc6ac714e379b40"
+    },
+    "busybox": {
+      "version": "1.35.0",
+      "os": "linux",
+      "arch": "amd64",
+      "url": "https://www.busybox.net/downloads/binaries/1.35.0-x86_64-linux-musl/busybox",
+      "sha256": "6e123e7f3202a8c1e9b1f94d8941580a25135382b99e8d3e34fb858bba311348"
+    }
+  },
+  "sourceFiles": {
+    "Makefile": "bbb75bdae21dd38a303d85e5ad434166fc6902d85eb1322f85bf5ff03bb2d1a1",
+    "cmd/gocontainer/main.go": "d845e4a7af913178dd945f74f54c6a7907b763688c037fb0b51d7682a7b6ca39",
+    "cmd/gocontainer/main_test.go": "f63540aeead6db473785d78fbbd67dd96b78819201eb32bd9cca430c00be5c4b",
+    "go.mod": "942c5505cd6b1efd53920c6626041b59e1dc0281f2a918f924bae9ed02908ff8",
+    "internal/bootstrap/bootstrap.go": "f189a0d0b20fe29c31cf9e85877db51664e77baf3dc15b9d2342be750574c516",
+    "internal/bootstrap/bootstrap_test.go": "bd20737ffd915ea0f4ce7eac5584024fc33ec52884c7d6c5589039b70b0a2e9b",
+    "internal/bootstrap/child_linux.go": "277175823b48ff2b1c0bcbd52b5bf8081dd6746a138dba210a154a947400a0d0",
+    "internal/bootstrap/integration_linux_test.go": "9a7d62536bc5c4115695cf2d6f5611802892f6d50edf0d2b0db61c6a03811838",
+    "internal/bootstrap/parent_linux.go": "22f77c6884f629ee2708613cf39285285a26ffe10444d5dea5fbba9cdbc03ea7",
+    "internal/bootstrap/platform_other.go": "c07a69866c244c8cfc91cf2edb89f8f5813fe702d08e5e9664988eacc11ac42c",
+    "internal/bootstrap/protocol.go": "fa9ef2ffd18c1a9492ce8affb874a986cd5aab884e0f81c09a1c71a1a89b95bd",
+    "internal/doctor/doctor.go": "9610e7e9d6f90cc0054cd79ef726e697a4c8c150e1d43866241e77f73c832352",
+    "internal/doctor/doctor_test.go": "aa99c46c480f2e78ead4b4f82fd8bdc103d5acb11c3a1bfc1fefe1a3239ece8a",
+    "internal/doctor/platform_linux.go": "9f1463da004eeda352aea97a86296ae57aaf63709e386ffff848ade03cd085d6",
+    "internal/doctor/platform_linux_test.go": "1f33584a402848976c5f2a8739a094216a217d549c0c4743c1d9835733c2d84b",
+    "internal/doctor/platform_other.go": "a173f95d0ac511cd5023a1c7481974e3feac93995cde474a42146f90cea4fc93",
+    "scripts/provision-cgroup.sh": "aa9a2f8bf5db1d788935a46515d2ad340e7accb19f539b258657e21529a5d4b2",
+    "scripts/rootfs.py": "ac275af5e0552fdd1dca779d56b02d1255b88eef9b368cb4b5a0503330989ce9",
+    "scripts/setup.py": "19ee1b3de7d17299c02d4b897d1b58a4d1e269efa46fe80cd8213a81ea64d5fe",
+    "scripts/smoke.sh": "825387f359bea30b24873635d58d89177befd4fcd09d89a5d981dbeb354d638c",
+    "tests/integration/m0.py": "e48454bfe2a043882bf9cb8e32510601cdd3ec9b683b8a4bbb1b83d8f7c2da3f",
+    "tests/integration/m1.py": "0479f0ef561c4db43f5017bea31b61425885fb66aece8ad76f1cdefb3463f231",
+    "tests/test_rootfs.py": "bf6a675a4557b5b4926816bc2cdbaf18a4128fb27c22bf8e9f6451dac7293fe7",
+    "toolchain.lock.json": "ebb3897f8d0823da0eae161ee6e9168e7bf6a0da37d9ce66c5ec9ec203975803"
+  },
+  "results": [
+    {
+      "name": "M1-01 bootstrap doctor",
+      "argv": [
+        "/home/rayui/gocontainer-m0/bin/gocontainer",
+        "doctor",
+        "--scope",
+        "bootstrap",
+        "--format",
+        "json"
+      ],
+      "expectedExitCode": 0,
+      "exitCode": 0,
+      "stdout": "{\n  \"schemaVersion\": 1,\n  \"scope\": \"bootstrap\",\n  \"os\": \"linux\",\n  \"arch\": \"amd64\",\n  \"goVersion\": \"go1.27.3\",\n  \"passed\": true,\n  \"checks\": [\n    {\n      \"name\": \"platform\",\n      \"status\": \"pass\",\n      \"detail\": \"linux/amd64\"\n    },\n    {\n      \"name\": \"root\",\n      \"status\": \"pass\",\n      \"detail\": \"euid=0\"\n    },\n    {\n      \"name\": \"proc\",\n      \"status\": \"pass\",\n      \"detail\": \"/proc/self/status and /proc/self/exe available\"\n    },\n    {\n      \"name\": \"kernel\",\n      \"status\": \"pass\",\n      \"detail\": \"6.17.0-20-generic\"\n    },\n    {\n      \"name\": \"namespaces\",\n      \"status\": \"pass\",\n      \"detail\": \"new pid/uts/mnt/ipc namespaces; private propagation; host identities unchanged\"\n    },\n    {\n      \"name\": \"not-covered\",\n      \"status\": \"info\",\n      \"detail\": \"cgroup, controllers, swap, rootfs and security policy are not checked by bootstrap scope\"\n    }\n  ]\n}\n",
+      "stderr": "",
+      "passed": true,
+      "seconds": 0.0301
+    },
+    {
+      "name": "M1-02..13 privileged bootstrap matrix",
+      "argv": [
+        "/home/rayui/gocontainer-m0/bin/m1.test",
+        "-test.v",
+        "-test.timeout=120s"
+      ],
+      "expectedExitCode": 0,
+      "exitCode": 0,
+      "stdout": "=== RUN   TestOptions\n--- PASS: TestOptions (0.00s)\n=== RUN   TestProtocolRejectsMalformedFrames\n--- PASS: TestProtocolRejectsMalformedFrames (0.00s)\n=== RUN   TestM1NamespaceBarrierAndEnvironment\n    integration_linux_test.go:242: payload report: {\"pid\":1,\"hostname\":\"m1-test\",\"cwd\":\"/\",\"env\":[\"PATH=/usr/bin:/bin\"],\"fds\":[0,1,2,3,5,6],\"stdinEOF\":true}\n--- PASS: TestM1NamespaceBarrierAndEnvironment (0.03s)\n=== RUN   TestM1MountPropagation\n--- PASS: TestM1MountPropagation (0.05s)\n=== RUN   TestM1ExitAndExecEvidence\n--- PASS: TestM1ExitAndExecEvidence (0.12s)\n=== RUN   TestM1SetupAndProtocolFailures\n=== RUN   TestM1SetupAndProtocolFailures/setup-error\n=== RUN   TestM1SetupAndProtocolFailures/early-exit\n=== RUN   TestM1SetupAndProtocolFailures/ready-version\n=== RUN   TestM1SetupAndProtocolFailures/ready-truncated\n=== RUN   TestM1SetupAndProtocolFailures/ready-oversized\n=== RUN   TestM1SetupAndProtocolFailures/ready-order\n--- PASS: TestM1SetupAndProtocolFailures (0.20s)\n    --- PASS: TestM1SetupAndProtocolFailures/setup-error (0.02s)\n    --- PASS: TestM1SetupAndProtocolFailures/early-exit (0.02s)\n    --- PASS: TestM1SetupAndProtocolFailures/ready-version (0.01s)\n    --- PASS: TestM1SetupAndProtocolFailures/ready-truncated (0.01s)\n    --- PASS: TestM1SetupAndProtocolFailures/ready-oversized (0.02s)\n    --- PASS: TestM1SetupAndProtocolFailures/ready-order (0.02s)\n=== RUN   TestM1TimeoutAndPayloadLifetime\n--- PASS: TestM1TimeoutAndPayloadLifetime (1.84s)\n=== RUN   TestM1ParentDeath\n=== RUN   TestM1ParentDeath/before-config\n=== RUN   TestM1ParentDeath/ready\n--- PASS: TestM1ParentDeath (0.05s)\n    --- PASS: TestM1ParentDeath/before-config (0.02s)\n    --- PASS: TestM1ParentDeath/ready (0.03s)\n=== RUN   TestM1RepeatAndSignalResult\n--- PASS: TestM1RepeatAndSignalResult (0.44s)\n=== RUN   TestM1PtraceDeniedBeforeStart\n--- PASS: TestM1PtraceDeniedBeforeStart (0.03s)\n=== RUN   TestM1SecuritySpike\n    integration_linux_test.go:609: untraced NNP/capability spike: {\"afterExec\":{\"CapAmb\":\"0000000000000000\",\"CapBnd\":\"000001ffffdfffff\",\"CapEff\":\"000001ffffdfffff\",\"CapInh\":\"0000000000000000\",\"CapPrm\":\"000001ffffdfffff\",\"NoNewPrivs\":\"1\"},\"before\":{\"afterApply\":{\"CapAmb\":\"0000000000000000\",\"CapBnd\":\"000001ffffdfffff\",\"CapEff\":\"000001ffffdfffff\",\"CapInh\":\"0000000000000000\",\"CapPrm\":\"000001ffffdfffff\",\"NoNewPrivs\":\"1\"},\"initial\":{\"CapAmb\":\"0000000000000000\",\"CapBnd\":\"000001ffffffffff\",\"CapEff\":\"000001ffffffffff\",\"CapInh\":\"0000000000000000\",\"CapPrm\":\"000001ffffffffff\",\"NoNewPrivs\":\"0\"}},\"mountDenied\":true}\n--- PASS: TestM1SecuritySpike (0.03s)\nPASS\n",
+      "stderr": "",
+      "passed": true,
+      "seconds": 2.8013
+    },
+    {
+      "name": "public echo",
+      "argv": [
+        "/home/rayui/gocontainer-m0/bin/gocontainer",
+        "run",
+        "--hostname",
+        "m1-demo",
+        "--",
+        "/bin/echo",
+        "hello"
+      ],
+      "expectedExitCode": 0,
+      "exitCode": 0,
+      "stdout": "hello\n",
+      "stderr": "",
+      "passed": true,
+      "seconds": 0.0313
+    },
+    {
+      "name": "public exit 7",
+      "argv": [
+        "/home/rayui/gocontainer-m0/bin/gocontainer",
+        "run",
+        "--",
+        "/bin/sh",
+        "-c",
+        "exit 7"
+      ],
+      "expectedExitCode": 7,
+      "exitCode": 7,
+      "stdout": "",
+      "stderr": "",
+      "passed": true,
+      "seconds": 0.0318
+    },
+    {
+      "name": "missing executable",
+      "argv": [
+        "/home/rayui/gocontainer-m0/bin/gocontainer",
+        "run",
+        "--",
+        "/m1-does-not-exist"
+      ],
+      "expectedExitCode": 127,
+      "exitCode": 127,
+      "stdout": "",
+      "stderr": "gocontainer run: exec: no such file or directory\n",
+      "passed": true,
+      "seconds": 0.0303
+    },
+    {
+      "name": "argv without host shell expansion",
+      "argv": [
+        "/home/rayui/gocontainer-m0/bin/gocontainer",
+        "run",
+        "--",
+        "/bin/echo",
+        "$(echo host-shell)",
+        ";",
+        "*"
+      ],
+      "expectedExitCode": 0,
+      "exitCode": 0,
+      "stdout": "$(echo host-shell) ; *\n",
+      "stderr": "",
+      "passed": true,
+      "seconds": 0.0327
+    },
+    {
+      "name": "payload env allowlist",
+      "argv": [
+        "/home/rayui/gocontainer-m0/bin/gocontainer",
+        "run",
+        "--",
+        "/usr/bin/env"
+      ],
+      "expectedExitCode": 0,
+      "exitCode": 0,
+      "stdout": "PATH=/usr/bin:/bin\n",
+      "stderr": "",
+      "passed": true,
+      "seconds": 0.0329
+    },
+    {
+      "name": "empty hostname rejected",
+      "argv": [
+        "/home/rayui/gocontainer-m0/bin/gocontainer",
+        "run",
+        "--hostname",
+        "",
+        "--",
+        "/bin/echo"
+      ],
+      "expectedExitCode": 2,
+      "exitCode": 2,
+      "stdout": "",
+      "stderr": "hostname must contain 1\u201363 ASCII letters, digits or hyphens\n",
+      "passed": true,
+      "seconds": 0.0115
+    },
+    {
+      "name": "relative executable rejected",
+      "argv": [
+        "/home/rayui/gocontainer-m0/bin/gocontainer",
+        "run",
+        "--",
+        "echo"
+      ],
+      "expectedExitCode": 2,
+      "exitCode": 2,
+      "stdout": "",
+      "stderr": "run requires -- followed by an absolute command path\n",
+      "passed": true,
+      "seconds": 0.0107
+    },
+    {
+      "name": "missing separator rejected",
+      "argv": [
+        "/home/rayui/gocontainer-m0/bin/gocontainer",
+        "run",
+        "/bin/echo"
+      ],
+      "expectedExitCode": 2,
+      "exitCode": 2,
+      "stdout": "",
+      "stderr": "usage: gocontainer run [--hostname NAME] [--setup-timeout 5s] -- /absolute/command [args...]\n",
+      "passed": true,
+      "seconds": 0.0122
+    },
+    {
+      "name": "internal entry rejected",
+      "argv": [
+        "/home/rayui/gocontainer-m0/bin/gocontainer",
+        "_bootstrap"
+      ],
+      "expectedExitCode": 125,
+      "exitCode": 125,
+      "stdout": "",
+      "stderr": "bootstrap requires the startup thread of namespace PID 1 on linux/amd64\n",
+      "passed": true,
+      "seconds": 0.0122
+    },
+    {
+      "name": "non-executable payload",
+      "argv": [
+        "/home/rayui/gocontainer-m0/bin/gocontainer",
+        "run",
+        "--",
+        "/tmp/gocontainer-m1-crunijr0/nonexec"
+      ],
+      "expectedExitCode": 126,
+      "exitCode": 126,
+      "stdout": "",
+      "stderr": "gocontainer run: exec: permission denied\n",
+      "passed": true,
+      "seconds": 0.029
+    },
+    {
+      "name": "non-root run rejected",
+      "argv": [
+        "setpriv",
+        "--reuid=65534",
+        "--regid=65534",
+        "--clear-groups",
+        "/tmp/gocontainer-m1-crunijr0/gocontainer",
+        "run",
+        "--",
+        "/bin/echo",
+        "must-not-run"
+      ],
+      "expectedExitCode": 125,
+      "exitCode": 125,
+      "stdout": "",
+      "stderr": "gocontainer run: bootstrap requires linux/amd64 and euid 0\n",
+      "passed": true,
+      "seconds": 0.0227
+    }
+  ],
+  "passed": true
+}

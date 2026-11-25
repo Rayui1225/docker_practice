@@ -12,10 +12,14 @@ import (
 	"syscall"
 	"time"
 
+	"gocontainer/internal/bootstrap"
 	"gocontainer/internal/doctor"
 )
 
 func main() {
+	if len(os.Args) == 2 && os.Args[1] == "_bootstrap" {
+		os.Exit(bootstrap.Child())
+	}
 	if len(os.Args) == 2 && os.Args[1] == "_doctor-probe" {
 		os.Exit(doctor.Probe())
 	}
@@ -23,8 +27,15 @@ func main() {
 }
 
 func run(args []string, stdout, stderr io.Writer) int {
-	if len(args) == 0 || args[0] != "doctor" {
-		fmt.Fprintln(stderr, "usage: gocontainer doctor [--scope bootstrap|core] [--cgroup-parent PATH] [--format text|json]")
+	if len(args) == 0 {
+		fmt.Fprintln(stderr, "usage: gocontainer doctor|run ...")
+		return 2
+	}
+	if args[0] == "run" {
+		return runCommand(args[1:], stdout, stderr)
+	}
+	if args[0] != "doctor" {
+		fmt.Fprintln(stderr, "unknown command; use doctor or run")
 		return 2
 	}
 	flags := flag.NewFlagSet("doctor", flag.ContinueOnError)
@@ -74,4 +85,51 @@ func run(args []string, stdout, stderr io.Writer) int {
 		return 125
 	}
 	return 0
+}
+
+func runCommand(args []string, stdout, stderr io.Writer) int {
+	flags := flag.NewFlagSet("run", flag.ContinueOnError)
+	flags.SetOutput(stderr)
+	var opts bootstrap.Options
+	flags.StringVar(&opts.Hostname, "hostname", "gocontainer", "single hostname label (1–63 ASCII characters)")
+	flags.DurationVar(&opts.SetupTimeout, "setup-timeout", 5*time.Second, "bootstrap deadline, excluding payload execution")
+	separator := -1
+	for i, arg := range args {
+		if arg == "--" {
+			separator = i
+			break
+		}
+	}
+	flagArgs := args
+	if separator >= 0 {
+		flagArgs = args[:separator]
+		opts.Args = args[separator+1:]
+	}
+	if err := flags.Parse(flagArgs); err != nil {
+		if err == flag.ErrHelp {
+			return 0
+		}
+		return 2
+	}
+	if separator < 0 || flags.NArg() != 0 {
+		fmt.Fprintln(stderr, "usage: gocontainer run [--hostname NAME] [--setup-timeout 5s] -- /absolute/command [args...]")
+		return 2
+	}
+	if err := opts.Validate(); err != nil {
+		fmt.Fprintln(stderr, err)
+		return 2
+	}
+	out, outOK := stdout.(*os.File)
+	errOut, errOK := stderr.(*os.File)
+	if !outOK || !errOK {
+		fmt.Fprintln(stderr, "run requires direct stdout/stderr files")
+		return 125
+	}
+	ctx, stop := signal.NotifyContext(context.Background(), os.Interrupt, syscall.SIGTERM)
+	defer stop()
+	result, err := bootstrap.Run(ctx, opts, out, errOut)
+	if err != nil {
+		fmt.Fprintln(stderr, "gocontainer run:", err)
+	}
+	return result.ExitCode
 }

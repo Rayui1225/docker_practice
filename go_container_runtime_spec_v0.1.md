@@ -2,7 +2,7 @@
 
 日期：2026-10-28（Asia/Taipei）  
 暫定專案名稱／CLI：gocontainer  
-文件狀態：v0.1 整體仍為規劃；M0 已實作並通過 WSL2／VM 驗收，見 [M0 evidence](docs/milestones/m0-evidence.md)。其餘 milestone 尚未實作。版本號描述規劃的交付階段。  
+文件狀態：v0.1 整體仍為規劃；M0、M1 已實作並通過 WSL2／VM 驗收，見 [M0 evidence](docs/milestones/m0-evidence.md)、[M1 evidence](docs/milestones/m1-evidence.md)。M2 之後尚未實作。版本號描述規劃的交付階段。  
 定位：以 Go 實作 Linux container runtime，逐步擴充成可執行簡單服務的 mini container engine。
 
 ## 1. 專案目標與完成界線

@@ -1,6 +1,6 @@
 # M0 驗收紀錄
 
-狀態：完成。2026-10-28 已在 WSL2 與使用者提供的 Linux VM 通過相同來源版本的完整 smoke。M1 尚未開始。
+狀態：完成。2026-10-28 已在 WSL2 與使用者提供的 Linux VM 通過相同來源版本的完整 smoke。此為 M0 完成當時的紀錄；當時 M1 尚未開始。
 
 ## 實際環境
 
@@ -50,7 +50,7 @@ PASS cleanup and host invariants
 - Windows：[原生執行測試輸出](evidence/windows/tests.log)、[不支援平台的 doctor 結果](evidence/windows/doctor.json)。Windows test binaries 由固定 WSL Go 交叉編譯，實際在 Windows 執行；runtime doctor 回傳 125，未進行 Linux 探測。
 - WSL provisioning：[重跑、移除與重建紀錄](evidence/wsl/provisioning.log)。連續 provisioning 的 MainPID 相同，移除後確認 service cgroup 消失，再重新建立成功。
 
-報告的 `sourceFiles` 保存程式、測試、Makefile、工具版本清單與腳本的 SHA-256；已逐一核對兩環境與 Windows 工作區來源完全相同。本目錄沒有 Git revision，因此以這份來源 manifest 作為驗收版本識別。
+報告的 `sourceFiles` 保存程式、測試、Makefile、工具版本清單與腳本的 SHA-256；已逐一核對兩環境與 Windows 工作區來源完全相同。M0 驗收當時尚未初始化 Git，因此以這份來源 manifest 作為該次驗收版本識別。
 
 ## 對照 M0 spec
 

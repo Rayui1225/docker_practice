@@ -1,0 +1,59 @@
+// Package bootstrap starts a trusted foreground payload in new namespaces.
+package bootstrap
+
+import (
+	"context"
+	"fmt"
+	"os"
+	"path/filepath"
+	"time"
+)
+
+// Options is the deliberately small M1 command contract.
+type Options struct {
+	Hostname     string
+	Args         []string
+	SetupTimeout time.Duration
+}
+
+// Validate checks input before any process or namespace is created.
+func (o Options) Validate() error {
+	if len(o.Hostname) == 0 || len(o.Hostname) > 63 {
+		return fmt.Errorf("hostname must contain 1–63 ASCII letters, digits or hyphens")
+	}
+	for i, c := range []byte(o.Hostname) {
+		alnum := c >= 'a' && c <= 'z' || c >= 'A' && c <= 'Z' || c >= '0' && c <= '9'
+		if !alnum && (c != '-' || i == 0 || i == len(o.Hostname)-1) {
+			return fmt.Errorf("invalid hostname %q; use one label with alphanumeric ends", o.Hostname)
+		}
+	}
+	if len(o.Args) == 0 || !filepath.IsAbs(o.Args[0]) {
+		return fmt.Errorf("run requires -- followed by an absolute command path")
+	}
+	for _, arg := range o.Args {
+		for _, c := range []byte(arg) {
+			if c == 0 {
+				return fmt.Errorf("command arguments must not contain NUL")
+			}
+		}
+	}
+	if o.SetupTimeout <= 0 {
+		return fmt.Errorf("setup-timeout must be positive")
+	}
+	return nil
+}
+
+// Result distinguishes an observed exec from a bootstrap failure.
+type Result struct {
+	ExitCode      int
+	Signal        int
+	ExecConfirmed bool
+}
+
+// Run executes a foreground payload. Stdin is /dev/null; output is direct.
+func Run(ctx context.Context, opts Options, stdout, stderr *os.File) (Result, error) {
+	if err := opts.Validate(); err != nil {
+		return Result{ExitCode: 2}, err
+	}
+	return runPlatform(ctx, opts, stdout, stderr)
+}

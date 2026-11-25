@@ -1,7 +1,7 @@
 # Milestone One — Re-exec 與 Namespace Bootstrap
 
 日期：2026-10-28（Asia/Taipei）  
-狀態：開發規格；尚未實作或驗收。  
+狀態：已實作並通過 WSL2／VM 驗收，見 [M1 evidence](docs/milestones/m1-evidence.md)。  
 依據：[主規格 v0.1](go_container_runtime_spec_v0.1.md) 的 M1、程序模型與 Go 實作限制。
 
 ## 1. 目標與交付界線
@@ -21,7 +21,7 @@
 
 基線為 Linux amd64、rootful、WSL2；VM 沿用主規格的 Ubuntu 24.04 LTS、kernel 6.8 或更新且通過環境檢查。固定實際採用的 Go stable patch 版本並寫入開發文件，不在本文件預先猜定版本。
 
-本次一併建立 M1 必要的 M0 前置項目：Go module、build/test/smoke 入口、環境檢查與版本紀錄。完整 VM provisioning、BusyBox rootfs、cgroup controller 與 subtree 驗收仍屬 M0／後續整合工作，不阻擋 M1 的 WSL 開發；未完成項目必須列入紀錄，不能宣稱 M0 全數完成。
+M0 已完成：本階段沿用固定 Go toolchain、build/test/smoke 入口、doctor、VM provisioning、BusyBox rootfs 與 cgroup subtree。M1 不重做 M0；完整 smoke 同時重跑 M0 回歸案例。
 
 ## 3. 必做與延後項目
 
@@ -44,7 +44,7 @@ make build
 sudo ./bin/gocontainer doctor --scope bootstrap
 sudo ./bin/gocontainer run --hostname m1-demo -- /bin/echo hello
 sudo ./bin/gocontainer run --hostname m1-demo -- /bin/sh -c 'exit 7'
-sudo make smoke
+make smoke CGROUP_PARENT=/sys/fs/cgroup/system.slice/gocontainer-lab.service/lab
 ```
 
 - `run [--hostname NAME] [--setup-timeout DURATION] -- COMMAND [ARG...]`。
@@ -172,4 +172,4 @@ Evidence 記錄 WSL／VM 類型、distribution、架構、kernel、Go 版本、�
 - README 清楚標示本階段仍共用 host filesystem／network，以及 PID 1 與安全策略的限制。
 - 使用者提供 VM 後，透過 SSH 在 VM build 並重跑相同矩陣；全數通過才將 M1 標為完成。
 
-這次文件交付不代表已開始實作，也不代表 WSL 或 VM 已通過任何測試。
+實測環境、來源 manifest、輸出與階段限制以 [M1 evidence](docs/milestones/m1-evidence.md) 為準。實作採用短暫 ptrace exec tracking 作為成功證據；host 不允許時在 START 前失敗，設計取捨見 [ADR 0001](docs/adr/0001-bootstrap-and-exec.md)。

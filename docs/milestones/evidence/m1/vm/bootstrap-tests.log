@@ -1,0 +1,41 @@
+=== RUN   TestOptions
+--- PASS: TestOptions (0.00s)
+=== RUN   TestProtocolRejectsMalformedFrames
+--- PASS: TestProtocolRejectsMalformedFrames (0.00s)
+=== RUN   TestM1NamespaceBarrierAndEnvironment
+    integration_linux_test.go:242: payload report: {"pid":1,"hostname":"m1-test","cwd":"/","env":["PATH=/usr/bin:/bin"],"fds":[0,1,2,3,5,6],"stdinEOF":true}
+--- PASS: TestM1NamespaceBarrierAndEnvironment (0.03s)
+=== RUN   TestM1MountPropagation
+--- PASS: TestM1MountPropagation (0.05s)
+=== RUN   TestM1ExitAndExecEvidence
+--- PASS: TestM1ExitAndExecEvidence (0.12s)
+=== RUN   TestM1SetupAndProtocolFailures
+=== RUN   TestM1SetupAndProtocolFailures/setup-error
+=== RUN   TestM1SetupAndProtocolFailures/early-exit
+=== RUN   TestM1SetupAndProtocolFailures/ready-version
+=== RUN   TestM1SetupAndProtocolFailures/ready-truncated
+=== RUN   TestM1SetupAndProtocolFailures/ready-oversized
+=== RUN   TestM1SetupAndProtocolFailures/ready-order
+--- PASS: TestM1SetupAndProtocolFailures (0.20s)
+    --- PASS: TestM1SetupAndProtocolFailures/setup-error (0.02s)
+    --- PASS: TestM1SetupAndProtocolFailures/early-exit (0.02s)
+    --- PASS: TestM1SetupAndProtocolFailures/ready-version (0.01s)
+    --- PASS: TestM1SetupAndProtocolFailures/ready-truncated (0.01s)
+    --- PASS: TestM1SetupAndProtocolFailures/ready-oversized (0.02s)
+    --- PASS: TestM1SetupAndProtocolFailures/ready-order (0.02s)
+=== RUN   TestM1TimeoutAndPayloadLifetime
+--- PASS: TestM1TimeoutAndPayloadLifetime (1.84s)
+=== RUN   TestM1ParentDeath
+=== RUN   TestM1ParentDeath/before-config
+=== RUN   TestM1ParentDeath/ready
+--- PASS: TestM1ParentDeath (0.05s)
+    --- PASS: TestM1ParentDeath/before-config (0.02s)
+    --- PASS: TestM1ParentDeath/ready (0.03s)
+=== RUN   TestM1RepeatAndSignalResult
+--- PASS: TestM1RepeatAndSignalResult (0.44s)
+=== RUN   TestM1PtraceDeniedBeforeStart
+--- PASS: TestM1PtraceDeniedBeforeStart (0.03s)
+=== RUN   TestM1SecuritySpike
+    integration_linux_test.go:609: untraced NNP/capability spike: {"afterExec":{"CapAmb":"0000000000000000","CapBnd":"000001ffffdfffff","CapEff":"000001ffffdfffff","CapInh":"0000000000000000","CapPrm":"000001ffffdfffff","NoNewPrivs":"1"},"before":{"afterApply":{"CapAmb":"0000000000000000","CapBnd":"000001ffffdfffff","CapEff":"000001ffffdfffff","CapInh":"0000000000000000","CapPrm":"000001ffffdfffff","NoNewPrivs":"1"},"initial":{"CapAmb":"0000000000000000","CapBnd":"000001ffffffffff","CapEff":"000001ffffffffff","CapInh":"0000000000000000","CapPrm":"000001ffffffffff","NoNewPrivs":"0"}},"mountDenied":true}
+--- PASS: TestM1SecuritySpike (0.03s)
+PASS

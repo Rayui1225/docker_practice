@@ -52,7 +52,18 @@ make build
 make check
 make rootfs
 make integration CGROUP_PARENT=/sys/fs/cgroup/system.slice/gocontainer-lab.service/lab
+make integration-m1
 make smoke CGROUP_PARENT=/sys/fs/cgroup/system.slice/gocontainer-lab.service/lab
 ```
 
 `check` 包含 gofmt 檢查、go vet、Go tests 與素材負案例／重建測試，需要先 `make setup`。`rootfs` 重建生成素材；smoke 只驗證已準備好的素材，不以 skip 代替失敗。Integration 應單獨執行，避免同時探測 host 的其他作業影響 mount 基線比較。
+
+## M1 開發與故障注入
+
+`make integration` 現在依序包含 M0 與 M1；`make integration-m0` 可只跑 M0，`make integration-m1` 只跑 bootstrap／run、不需要 cgroup parent。各自會先重建 CLI。M1 先以一般使用者編譯帶 `integration` build tag 的 `bin/m1.test`，再用 sudo 執行實機測試；production binary 不包含這個 tag 的故障注入、測試 harness 或 security spike。
+
+`internal/bootstrap/integration_linux_test.go` 的 TestMain 供測試 child、payload 與 parent-death harness 使用。測試可在 READY 握手暫停 parent，以確認 marker 尚未建立；可以注入 setup 錯誤、錯版／錯序／超長／截斷訊息、ready／exec stall、EXECING 後 exit 0。沒有公開的故障 flags，也不繼承 host 的測試環境變數來改變 production 行為。
+
+FD allowlist 在 kernel exec 停點檢查，只允許 0／1／2；payload Go runtime 啟動後可能自行開啟其他 FD，不能把其執行後 inventory 直接當成繼承洩漏。Parent-death 測試只在測試程序設定 subreaper，以確定回收被殺 parent 的 orphan；這不代表 production 已實作 M3 init／reaper。
+
+執行 trusted payload 的例子見 README。M1 exec tracing 要求 host 允許 parent trace 自己的 child；若政策拒絕，會在 START 前回報錯誤，不改用較弱的成功判斷。
