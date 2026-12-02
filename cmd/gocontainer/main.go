@@ -8,6 +8,7 @@ import (
 	"io"
 	"os"
 	"os/signal"
+	"path/filepath"
 	"runtime"
 	"syscall"
 	"time"
@@ -91,6 +92,7 @@ func runCommand(args []string, stdout, stderr io.Writer) int {
 	flags := flag.NewFlagSet("run", flag.ContinueOnError)
 	flags.SetOutput(stderr)
 	var opts bootstrap.Options
+	flags.StringVar(&opts.Rootfs, "rootfs", "", "dedicated rootfs directory (required)")
 	flags.StringVar(&opts.Hostname, "hostname", "gocontainer", "single hostname label (1–63 ASCII characters)")
 	flags.DurationVar(&opts.SetupTimeout, "setup-timeout", 5*time.Second, "bootstrap deadline, excluding payload execution")
 	separator := -1
@@ -112,8 +114,16 @@ func runCommand(args []string, stdout, stderr io.Writer) int {
 		return 2
 	}
 	if separator < 0 || flags.NArg() != 0 {
-		fmt.Fprintln(stderr, "usage: gocontainer run [--hostname NAME] [--setup-timeout 5s] -- /absolute/command [args...]")
+		fmt.Fprintln(stderr, "usage: gocontainer run --rootfs PATH [--hostname NAME] [--setup-timeout 5s] -- /absolute/command [args...]")
 		return 2
+	}
+	if opts.Rootfs != "" {
+		path, err := filepath.Abs(opts.Rootfs)
+		if err != nil {
+			fmt.Fprintln(stderr, err)
+			return 2
+		}
+		opts.Rootfs = path
 	}
 	if err := opts.Validate(); err != nil {
 		fmt.Fprintln(stderr, err)

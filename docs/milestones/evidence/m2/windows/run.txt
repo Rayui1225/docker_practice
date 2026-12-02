@@ -1,0 +1,1 @@
+gocontainer run: run requires linux/amd64; got windows/amd64

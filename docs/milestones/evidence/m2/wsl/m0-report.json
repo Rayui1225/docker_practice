@@ -1,0 +1,408 @@
+{
+  "schemaVersion": 1,
+  "timeUTC": "2026-11-25T14:37:20Z",
+  "kernel": "6.18.33.2-microsoft-standard-WSL2",
+  "architecture": "x86_64",
+  "environment": "WSL2",
+  "osRelease": "PRETTY_NAME=\"Ubuntu 24.04.1 LTS\"\nNAME=\"Ubuntu\"\nVERSION_ID=\"24.04\"\nVERSION=\"24.04.1 LTS (Noble Numbat)\"\nVERSION_CODENAME=noble\nID=ubuntu\nID_LIKE=debian\nHOME_URL=\"https://www.ubuntu.com/\"\nSUPPORT_URL=\"https://help.ubuntu.com/\"\nBUG_REPORT_URL=\"https://bugs.launchpad.net/ubuntu/\"\nPRIVACY_POLICY_URL=\"https://www.ubuntu.com/legal/terms-and-policies/privacy-policy\"\nUBUNTU_CODENAME=noble\nLOGO=ubuntu-logo\n",
+  "cgroupParent": "/sys/fs/cgroup/system.slice/gocontainer-lab.service/lab",
+  "controllers": "cpu memory pids\n",
+  "subtreeControl": "cpu memory pids\n",
+  "cgroupMembership": "0::/init.scope\n",
+  "toolchain": {
+    "schemaVersion": 1,
+    "go": {
+      "version": "1.27.3",
+      "os": "linux",
+      "arch": "amd64",
+      "url": "https://go.dev/dl/go1.27.3.linux-amd64.tar.gz",
+      "sha256": "65efbc80fdc1fa2cd2631cad5b481777a68e8725f34e89f50fc6ac714e379b40"
+    },
+    "busybox": {
+      "version": "1.35.0",
+      "os": "linux",
+      "arch": "amd64",
+      "url": "https://www.busybox.net/downloads/binaries/1.35.0-x86_64-linux-musl/busybox",
+      "sha256": "6e123e7f3202a8c1e9b1f94d8941580a25135382b99e8d3e34fb858bba311348"
+    }
+  },
+  "goVersion": "go version go1.27.3 linux/amd64",
+  "sourceFiles": {
+    "Makefile": "cc56774357a9c50fa64e127009dc090bc686a21ac5f387ba931af4db16ebd859",
+    "cmd/gocontainer/main.go": "f987649fab23329c3eb1c6bd79343e33e855bd272c2ce6172ed38ba2a972e485",
+    "cmd/gocontainer/main_test.go": "f63540aeead6db473785d78fbbd67dd96b78819201eb32bd9cca430c00be5c4b",
+    "go.mod": "942c5505cd6b1efd53920c6626041b59e1dc0281f2a918f924bae9ed02908ff8",
+    "internal/bootstrap/bootstrap.go": "c1118e46b192ebad757f849e3bade65f0528939fa49dd52f54434190c5b2113d",
+    "internal/bootstrap/bootstrap_test.go": "2dc613f67cbdc7f001d9e10de07fdea04e86550e2b50e34b6332e9bb6787d433",
+    "internal/bootstrap/child_linux.go": "e28e631bade381f1225257ab955bf34dfc5b5b135d4b510f526200c1b534ffcc",
+    "internal/bootstrap/integration_linux_test.go": "3ffd5a567162ae16b5e06a4926c7c608c8c6b4a6dd1fc9f6e5aec449b435c887",
+    "internal/bootstrap/m2_integration_linux_test.go": "209e667ab962d832e544080761b7412ff4ab986de923dfe0d0117bf877500cab",
+    "internal/bootstrap/net_linux.go": "bd84155984033b5597d2890bc3444b22d4a8c8b5877bfe0637e428344966b43e",
+    "internal/bootstrap/parent_linux.go": "794bae56780b7f9447a8021500120bda609835582fe592d955870c5d01e2b2aa",
+    "internal/bootstrap/platform_other.go": "c07a69866c244c8cfc91cf2edb89f8f5813fe702d08e5e9664988eacc11ac42c",
+    "internal/bootstrap/protocol.go": "cc6892c7a9fc76ab65f94b8adda97f7b625c91c951eeb92a150b50baa342c4d3",
+    "internal/doctor/doctor.go": "9610e7e9d6f90cc0054cd79ef726e697a4c8c150e1d43866241e77f73c832352",
+    "internal/doctor/doctor_test.go": "aa99c46c480f2e78ead4b4f82fd8bdc103d5acb11c3a1bfc1fefe1a3239ece8a",
+    "internal/doctor/platform_linux.go": "0fcc3c3fe6f79094cf03bd403a2d477112f6337da7b980f78373044fc8ff64bd",
+    "internal/doctor/platform_linux_test.go": "1f33584a402848976c5f2a8739a094216a217d549c0c4743c1d9835733c2d84b",
+    "internal/doctor/platform_other.go": "a173f95d0ac511cd5023a1c7481974e3feac93995cde474a42146f90cea4fc93",
+    "internal/rootfs/rootfs.go": "d0e919d6cd8a682730fff971914f2b00ed6072ba003c30294a09ee90a740e5fb",
+    "internal/rootfs/rootfs_linux.go": "3cbcca4c6695dd577e9d4ebd570c1a4c86a805afb8214546f7967eee3a99b328",
+    "internal/rootfs/rootfs_linux_test.go": "8f41d0bcc9482ac64f1c4c536f4ba7c3f0443567c28f948c8ae653d0106877af",
+    "scripts/provision-cgroup.sh": "aa9a2f8bf5db1d788935a46515d2ad340e7accb19f539b258657e21529a5d4b2",
+    "scripts/rootfs.py": "ac275af5e0552fdd1dca779d56b02d1255b88eef9b368cb4b5a0503330989ce9",
+    "scripts/setup.py": "19ee1b3de7d17299c02d4b897d1b58a4d1e269efa46fe80cd8213a81ea64d5fe",
+    "scripts/smoke.sh": "d321ac0697d90f601a7fe5895fdc0764ad55f1b5df66d157939fd359af1c174e",
+    "tests/integration/m0.py": "e48454bfe2a043882bf9cb8e32510601cdd3ec9b683b8a4bbb1b83d8f7c2da3f",
+    "tests/integration/m1.py": "102410f4c58a209df4ee3a2e9d226fbfb5428eab9b75389c948795a8fa50f5ca",
+    "tests/integration/m2.py": "e385484c80b13ed6578a0daf362357e3172d832eb572a6711c26545567229fc5",
+    "tests/test_rootfs.py": "bf6a675a4557b5b4926816bc2cdbaf18a4128fb27c22bf8e9f6451dac7293fe7",
+    "toolchain.lock.json": "ebb3897f8d0823da0eae161ee6e9168e7bf6a0da37d9ce66c5ec9ec203975803"
+  },
+  "results": [
+    {
+      "name": "core doctor",
+      "status": "pass",
+      "detail": {
+        "schemaVersion": 1,
+        "scope": "core",
+        "os": "linux",
+        "arch": "amd64",
+        "goVersion": "go1.27.3",
+        "passed": true,
+        "checks": [
+          {
+            "name": "platform",
+            "status": "pass",
+            "detail": "linux/amd64"
+          },
+          {
+            "name": "root",
+            "status": "pass",
+            "detail": "euid=0"
+          },
+          {
+            "name": "proc",
+            "status": "pass",
+            "detail": "/proc/self/status and /proc/self/exe available"
+          },
+          {
+            "name": "kernel",
+            "status": "pass",
+            "detail": "6.18.33.2-microsoft-standard-WSL2"
+          },
+          {
+            "name": "namespaces",
+            "status": "pass",
+            "detail": "new pid/uts/mnt/ipc/net namespaces; private propagation; host identities unchanged"
+          },
+          {
+            "name": "cgroup-parent",
+            "status": "pass",
+            "detail": "/sys/fs/cgroup/system.slice/gocontainer-lab.service/lab; cgroup2, unified hierarchy and cpu/memory/pids enabled"
+          },
+          {
+            "name": "cgroup-leaf",
+            "status": "pass",
+            "detail": "created leaf; wrote/read limits; moved own helper; waited helper; removed leaf"
+          },
+          {
+            "name": "swap",
+            "status": "pass",
+            "detail": "memory.swap.max=0 verified"
+          }
+        ]
+      }
+    },
+    {
+      "name": "bootstrap scope",
+      "status": "pass",
+      "detail": {
+        "schemaVersion": 1,
+        "scope": "bootstrap",
+        "os": "linux",
+        "arch": "amd64",
+        "goVersion": "go1.27.3",
+        "passed": true,
+        "checks": [
+          {
+            "name": "platform",
+            "status": "pass",
+            "detail": "linux/amd64"
+          },
+          {
+            "name": "root",
+            "status": "pass",
+            "detail": "euid=0"
+          },
+          {
+            "name": "proc",
+            "status": "pass",
+            "detail": "/proc/self/status and /proc/self/exe available"
+          },
+          {
+            "name": "kernel",
+            "status": "pass",
+            "detail": "6.18.33.2-microsoft-standard-WSL2"
+          },
+          {
+            "name": "namespaces",
+            "status": "pass",
+            "detail": "new pid/uts/mnt/ipc/net namespaces; private propagation; host identities unchanged"
+          },
+          {
+            "name": "not-covered",
+            "status": "info",
+            "detail": "cgroup, controllers, swap, rootfs and security policy are not checked by bootstrap scope"
+          }
+        ]
+      }
+    },
+    {
+      "name": "non-root rejected",
+      "status": "pass",
+      "detail": {
+        "schemaVersion": 1,
+        "scope": "bootstrap",
+        "os": "linux",
+        "arch": "amd64",
+        "goVersion": "go1.27.3",
+        "passed": false,
+        "checks": [
+          {
+            "name": "platform",
+            "status": "pass",
+            "detail": "linux/amd64"
+          },
+          {
+            "name": "root",
+            "status": "fail",
+            "detail": "euid=65534; rerun privileged checks with sudo"
+          },
+          {
+            "name": "not-run",
+            "status": "info",
+            "detail": "privileged probes require root"
+          }
+        ]
+      }
+    },
+    {
+      "name": "namespace permission failure",
+      "status": "pass",
+      "detail": {
+        "schemaVersion": 1,
+        "scope": "core",
+        "os": "linux",
+        "arch": "amd64",
+        "goVersion": "go1.27.3",
+        "passed": false,
+        "checks": [
+          {
+            "name": "platform",
+            "status": "pass",
+            "detail": "linux/amd64"
+          },
+          {
+            "name": "root",
+            "status": "pass",
+            "detail": "euid=0"
+          },
+          {
+            "name": "proc",
+            "status": "pass",
+            "detail": "/proc/self/status and /proc/self/exe available"
+          },
+          {
+            "name": "kernel",
+            "status": "pass",
+            "detail": "6.18.33.2-microsoft-standard-WSL2"
+          },
+          {
+            "name": "namespaces",
+            "status": "fail",
+            "detail": "start probe: fork/exec /proc/self/exe: operation not permitted"
+          },
+          {
+            "name": "cgroup-parent",
+            "status": "pass",
+            "detail": "/sys/fs/cgroup/system.slice/gocontainer-lab.service/lab; cgroup2, unified hierarchy and cpu/memory/pids enabled"
+          },
+          {
+            "name": "cgroup-leaf",
+            "status": "pass",
+            "detail": "created leaf; wrote/read limits; moved own helper; waited helper; removed leaf"
+          },
+          {
+            "name": "swap",
+            "status": "pass",
+            "detail": "memory.swap.max=0 verified"
+          }
+        ]
+      }
+    },
+    {
+      "name": "controller not enabled (real cgroup)",
+      "status": "pass",
+      "detail": {
+        "schemaVersion": 1,
+        "scope": "core",
+        "os": "linux",
+        "arch": "amd64",
+        "goVersion": "go1.27.3",
+        "passed": false,
+        "checks": [
+          {
+            "name": "platform",
+            "status": "pass",
+            "detail": "linux/amd64"
+          },
+          {
+            "name": "root",
+            "status": "pass",
+            "detail": "euid=0"
+          },
+          {
+            "name": "proc",
+            "status": "pass",
+            "detail": "/proc/self/status and /proc/self/exe available"
+          },
+          {
+            "name": "kernel",
+            "status": "pass",
+            "detail": "6.18.33.2-microsoft-standard-WSL2"
+          },
+          {
+            "name": "namespaces",
+            "status": "pass",
+            "detail": "new pid/uts/mnt/ipc/net namespaces; private propagation; host identities unchanged"
+          },
+          {
+            "name": "cgroup-parent",
+            "status": "fail",
+            "detail": "controller cpu missing or not enabled for children; provision the project parent first"
+          }
+        ]
+      }
+    },
+    {
+      "name": "read-only subtree (private bind mount)",
+      "status": "pass",
+      "detail": {
+        "schemaVersion": 1,
+        "scope": "core",
+        "os": "linux",
+        "arch": "amd64",
+        "goVersion": "go1.27.3",
+        "passed": false,
+        "checks": [
+          {
+            "name": "platform",
+            "status": "pass",
+            "detail": "linux/amd64"
+          },
+          {
+            "name": "root",
+            "status": "pass",
+            "detail": "euid=0"
+          },
+          {
+            "name": "proc",
+            "status": "pass",
+            "detail": "/proc/self/status and /proc/self/exe available"
+          },
+          {
+            "name": "kernel",
+            "status": "pass",
+            "detail": "6.18.33.2-microsoft-standard-WSL2"
+          },
+          {
+            "name": "namespaces",
+            "status": "pass",
+            "detail": "new pid/uts/mnt/ipc/net namespaces; private propagation; host identities unchanged"
+          },
+          {
+            "name": "cgroup-parent",
+            "status": "pass",
+            "detail": "/tmp/gocontainer-readonly-bxhsz46a; cgroup2, unified hierarchy and cpu/memory/pids enabled"
+          },
+          {
+            "name": "cgroup-leaf",
+            "status": "fail",
+            "detail": "create leaf in /tmp/gocontainer-readonly-bxhsz46a: mkdir /tmp/gocontainer-readonly-bxhsz46a/gocontainer-probe-3992162976: read-only file system"
+          },
+          {
+            "name": "swap",
+            "status": "info",
+            "detail": "memory.swap.max unavailable or probe did not reach swap verification; not claimed as supported"
+          }
+        ]
+      }
+    },
+    {
+      "name": "timeout rejected and probes reaped",
+      "status": "pass",
+      "detail": {
+        "schemaVersion": 1,
+        "scope": "core",
+        "os": "linux",
+        "arch": "amd64",
+        "goVersion": "go1.27.3",
+        "passed": false,
+        "checks": [
+          {
+            "name": "platform",
+            "status": "pass",
+            "detail": "linux/amd64"
+          },
+          {
+            "name": "root",
+            "status": "pass",
+            "detail": "euid=0"
+          },
+          {
+            "name": "proc",
+            "status": "pass",
+            "detail": "/proc/self/status and /proc/self/exe available"
+          },
+          {
+            "name": "kernel",
+            "status": "pass",
+            "detail": "6.18.33.2-microsoft-standard-WSL2"
+          },
+          {
+            "name": "namespaces",
+            "status": "fail",
+            "detail": "start probe: context deadline exceeded"
+          },
+          {
+            "name": "cgroup-parent",
+            "status": "pass",
+            "detail": "/sys/fs/cgroup/system.slice/gocontainer-lab.service/lab; cgroup2, unified hierarchy and cpu/memory/pids enabled"
+          },
+          {
+            "name": "cgroup-leaf",
+            "status": "fail",
+            "detail": "start probe: context deadline exceeded\ncontext deadline exceeded"
+          },
+          {
+            "name": "swap",
+            "status": "info",
+            "detail": "memory.swap.max unavailable or probe did not reach swap verification; not claimed as supported"
+          }
+        ]
+      }
+    },
+    {
+      "name": "10 repeated probes",
+      "status": "pass",
+      "detail": "10 successful runs; no cgroup children left"
+    },
+    {
+      "name": "cleanup and host invariants",
+      "status": "pass",
+      "detail": "host mounts/hostname unchanged; no project child or cgroup leftovers"
+    }
+  ],
+  "passed": true
+}

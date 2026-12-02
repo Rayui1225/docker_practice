@@ -11,6 +11,8 @@ import (
 	"sync/atomic"
 	"syscall"
 	"time"
+
+	"gocontainer/internal/rootfs"
 )
 
 const ptraceSeize = 0x4206
@@ -39,6 +41,15 @@ func run(ctx context.Context, opts Options, stdout, stderr *os.File, hooks runHo
 	if stdout == nil || stderr == nil {
 		return result, fmt.Errorf("bootstrap requires stdout/stderr files")
 	}
+	for _, file := range []*os.File{stdout, stderr} {
+		info, err := file.Stat()
+		if err != nil {
+			return result, err
+		}
+		if info.IsDir() {
+			return result, fmt.Errorf("directory stdout/stderr is not allowed")
+		}
+	}
 	if err := ctx.Err(); err != nil {
 		return result, err
 	}
@@ -47,6 +58,20 @@ func run(ctx context.Context, opts Options, stdout, stderr *os.File, hooks runHo
 	// for Pdeathsig too, and retain one wait owner throughout the entire run.
 	runtime.LockOSThread()
 	defer runtime.UnlockOSThread()
+	var fs *rootfs.Resource
+	if opts.Rootfs != "" {
+		var err error
+		fs, err = rootfs.Prepare(opts.Rootfs)
+		if err != nil {
+			return result, err
+		}
+		defer func() {
+			if err := fs.Close(); err != nil {
+				resultErr = errors.Join(resultErr, fmt.Errorf("rootfs cleanup (payload exit %d): %w", result.ExitCode, err))
+				result.ExitCode = 125
+			}
+		}()
+	}
 	controlRead, controlWrite, err := os.Pipe()
 	if err != nil {
 		return result, err
@@ -64,10 +89,16 @@ func run(ctx context.Context, opts Options, stdout, stderr *os.File, hooks runHo
 		return result, err
 	}
 	defer null.Close()
+	files := []*os.File{null, stdout, stderr, controlRead, statusWrite}
+	cloneflags := uintptr(syscall.CLONE_NEWPID | syscall.CLONE_NEWUTS | syscall.CLONE_NEWNS | syscall.CLONE_NEWIPC)
+	if fs != nil {
+		files = append(files, fs.Source)
+		cloneflags |= syscall.CLONE_NEWNET
+	}
 	proc, err := os.StartProcess("/proc/self/exe", []string{"gocontainer", "_bootstrap"}, &os.ProcAttr{
 		Dir: "/", Env: append([]string{"PATH=/usr/bin:/bin", "GOMAXPROCS=2"}, hooks.env...),
-		Files: []*os.File{null, stdout, stderr, controlRead, statusWrite},
-		Sys:   &syscall.SysProcAttr{Cloneflags: syscall.CLONE_NEWPID | syscall.CLONE_NEWUTS | syscall.CLONE_NEWNS | syscall.CLONE_NEWIPC, Pdeathsig: syscall.SIGKILL},
+		Files: files,
+		Sys:   &syscall.SysProcAttr{Cloneflags: cloneflags, Pdeathsig: syscall.SIGKILL},
 	})
 	if err != nil {
 		return result, fmt.Errorf("namespace child start: %w", err)
@@ -138,7 +169,7 @@ func run(ctx context.Context, opts Options, stdout, stderr *os.File, hooks runHo
 	}
 	_ = statusRead.SetReadDeadline(deadline)
 	_ = controlWrite.SetWriteDeadline(deadline)
-	if err := writeMessage(controlWrite, message{Type: "CONFIG", Hostname: opts.Hostname, Args: opts.Args}); err != nil {
+	if err := writeMessage(controlWrite, message{Type: "CONFIG", Rootfs: opts.Rootfs, Hostname: opts.Hostname, Args: opts.Args}); err != nil {
 		return result, fmt.Errorf("send config: %w", err)
 	}
 	reader := bufio.NewReaderSize(statusRead, maxFrame)

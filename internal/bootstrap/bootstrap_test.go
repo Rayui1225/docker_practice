@@ -11,7 +11,7 @@ import (
 )
 
 func TestOptions(t *testing.T) {
-	valid := Options{Hostname: "m1-demo", Args: []string{filepath.Join(t.TempDir(), "echo"), "hello"}, SetupTimeout: time.Second}
+	valid := Options{Rootfs: t.TempDir(), Hostname: "m1-demo", Args: []string{filepath.Join(t.TempDir(), "echo"), "hello"}, SetupTimeout: time.Second}
 	if err := valid.Validate(); err != nil {
 		t.Fatal(err)
 	}

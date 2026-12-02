@@ -9,8 +9,9 @@ import (
 	"time"
 )
 
-// Options is the deliberately small M1 command contract.
+// Options is the foreground command contract with an explicit rootfs.
 type Options struct {
+	Rootfs       string
 	Hostname     string
 	Args         []string
 	SetupTimeout time.Duration
@@ -18,6 +19,13 @@ type Options struct {
 
 // Validate checks input before any process or namespace is created.
 func (o Options) Validate() error {
+	if o.Rootfs == "" || !filepath.IsAbs(o.Rootfs) || filepath.Clean(o.Rootfs) == string(filepath.Separator) {
+		return fmt.Errorf("run requires a dedicated --rootfs directory, not the host root")
+	}
+	return o.validateProcess()
+}
+
+func (o Options) validateProcess() error {
 	if len(o.Hostname) == 0 || len(o.Hostname) > 63 {
 		return fmt.Errorf("hostname must contain 1–63 ASCII letters, digits or hyphens")
 	}

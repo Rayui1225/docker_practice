@@ -8,9 +8,9 @@ cd -- "$(dirname -- "$0")/.."
 mkdir -p artifacts
 log="artifacts/smoke-$(date -u +%Y%m%dT%H%M%S%NZ).log"
 {
-    printf 'M0+M1 smoke start: %s\n' "$(date -u --iso-8601=seconds)"
+    printf 'M0+M1+M2 smoke start: %s\n' "$(date -u --iso-8601=seconds)"
     make build check
     python3 scripts/rootfs.py --verify
     make integration CGROUP_PARENT="$1"
-    printf 'M0+M1 smoke passed: %s\n' "$(date -u --iso-8601=seconds)"
+    printf 'M0+M1+M2 smoke passed: %s\n' "$(date -u --iso-8601=seconds)"
 } 2>&1 | tee "$log"

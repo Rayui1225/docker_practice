@@ -8,6 +8,8 @@ import (
 	"runtime"
 	"syscall"
 	"time"
+
+	"gocontainer/internal/rootfs"
 )
 
 func init() {
@@ -19,6 +21,8 @@ func init() {
 }
 
 type childHooks struct {
+	allowHost   bool
+	rootfsStage func(string) error
 	beforeSetup func() error
 	beforeReady func(*os.File, *os.File) error
 	beforeExec  func(*os.File, *os.File) error
@@ -58,7 +62,12 @@ func childMain(hooks childHooks) int {
 	if config.Type != "CONFIG" || config.Stage != "" || config.Detail != "" || config.Code != 0 {
 		return fail("config", fmt.Errorf("expected CONFIG"), 125)
 	}
-	if err := (Options{Hostname: config.Hostname, Args: config.Args, SetupTimeout: time.Second}).Validate(); err != nil {
+	opts := Options{Rootfs: config.Rootfs, Hostname: config.Hostname, Args: config.Args, SetupTimeout: time.Second}
+	validate := opts.Validate
+	if hooks.allowHost && config.Rootfs == "" {
+		validate = opts.validateProcess
+	}
+	if err := validate(); err != nil {
 		return fail("config", err, 125)
 	}
 	if hooks.beforeSetup != nil {
@@ -71,6 +80,21 @@ func childMain(hooks childHooks) int {
 	}
 	if err := syscall.Sethostname([]byte(config.Hostname)); err != nil {
 		return fail("hostname", err, 125)
+	}
+	if config.Rootfs != "" {
+		// Mark every accidental inherited FD, including host directory FDs,
+		// CLOEXEC without closing descriptors owned by other Go threads.
+		const sysCloseRange = 436 // Linux amd64; platform checked above.
+		if _, _, errno := syscall.Syscall(sysCloseRange, 5, ^uintptr(0), 4); errno != 0 {
+			return fail("fd-cloexec", errno, 125)
+		}
+		if err := enableLoopback(); err != nil {
+			return fail("loopback", err, 125)
+		}
+		source := os.NewFile(5, "rootfs-source")
+		if err := rootfs.Enter(source, config.Rootfs, hooks.rootfsStage); err != nil {
+			return fail("rootfs", err, 125)
+		}
 	}
 	if hooks.beforeReady != nil {
 		if err := hooks.beforeReady(control, status); err != nil {

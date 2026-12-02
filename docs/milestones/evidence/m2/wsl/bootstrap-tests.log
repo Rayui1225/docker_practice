@@ -1,0 +1,28 @@
+=== RUN   TestM2RootfsProcDevicesAndNetwork
+    m2_integration_linux_test.go:383: rootfs report: {"PID":1,"Hostname":"m2-test","Cwd":"/","Env":["PATH=/usr/bin:/bin"],"PIDs":[1],"PS":"PID   USER     TIME  COMMAND\n    1 0         0:00 /test-helper _m2-payload report /run/gocontainer-host-marker-3616254844 4163 127.0.0.1:46729 -1\n   11 0         0:00 /bin/ps\n","HostMarkerReadable":false,"ProcHostVisible":false,"CwdEscape":false,"OldrootPresent":false,"Mounts":{"/":{"Kind":"ext4","Options":"rw,relatime"},"/dev":{"Kind":"tmpfs","Options":"rw,nosuid,noexec,relatime"},"/proc":{"Kind":"proc","Options":"rw,nosuid,nodev,noexec,relatime"},"/tmp":{"Kind":"tmpfs","Options":"rw,nosuid,nodev,relatime"}},"TmpSticky":true,"TmpWrite":true,"NullOK":true,"ZeroOK":true,"FullOK":true,"RandomOK":true,"StdioLinks":true,"Devices":{"full":{"Major":1,"Minor":7,"Mode":8630},"null":{"Major":1,"Minor":3,"Mode":8630},"random":{"Major":1,"Minor":8,"Mode":8630},"urandom":{"Major":1,"Minor":9,"Mode":8630},"zero":{"Major":1,"Minor":5,"Mode":8630}},"Interfaces":["lo"],"LoopbackUp":true,"LoopbackOK":true,"HostListenerReachable":false,"ExternalReachable":false,"LeakedDirectoryUsable":false}
+--- PASS: TestM2RootfsProcDevicesAndNetwork (0.01s)
+=== RUN   TestM2MountFailureCleanup
+=== RUN   TestM2MountFailureCleanup/workspace
+=== RUN   TestM2MountFailureCleanup/bind
+=== RUN   TestM2MountFailureCleanup/proc
+=== RUN   TestM2MountFailureCleanup/tmp
+=== RUN   TestM2MountFailureCleanup/dev
+=== RUN   TestM2MountFailureCleanup/pivot
+=== RUN   TestM2MountFailureCleanup/oldroot-detach
+--- PASS: TestM2MountFailureCleanup (0.03s)
+    --- PASS: TestM2MountFailureCleanup/workspace (0.00s)
+    --- PASS: TestM2MountFailureCleanup/bind (0.00s)
+    --- PASS: TestM2MountFailureCleanup/proc (0.00s)
+    --- PASS: TestM2MountFailureCleanup/tmp (0.00s)
+    --- PASS: TestM2MountFailureCleanup/dev (0.00s)
+    --- PASS: TestM2MountFailureCleanup/pivot (0.00s)
+    --- PASS: TestM2MountFailureCleanup/oldroot-detach (0.00s)
+=== RUN   TestM2RootfsLockAndIdentity
+--- PASS: TestM2RootfsLockAndIdentity (0.02s)
+=== RUN   TestM2DirectoryFDAndStdio
+--- PASS: TestM2DirectoryFDAndStdio (0.05s)
+=== RUN   TestM2InvalidRootfsAndExit
+--- PASS: TestM2InvalidRootfsAndExit (0.01s)
+=== RUN   TestM2TimeoutParentDeathAndRepeat
+--- PASS: TestM2TimeoutParentDeathAndRepeat (1.97s)
+PASS

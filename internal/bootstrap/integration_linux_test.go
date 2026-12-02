@@ -35,6 +35,10 @@ func TestMain(m *testing.M) {
 			os.Exit(childMain(faultHooks()))
 		case "_payload":
 			os.Exit(payload())
+		case "_m2-payload":
+			os.Exit(m2Payload())
+		case "_m2-harness":
+			os.Exit(m2ParentHarness())
 		case "_harness":
 			os.Exit(parentHarness())
 		case "_deny-ptrace":
@@ -57,7 +61,31 @@ func TestMain(m *testing.M) {
 }
 
 func faultHooks() childHooks {
-	var h childHooks
+	h := childHooks{allowHost: true}
+	if raw := os.Getenv("M2_TEST_LEAKFD"); raw != "" {
+		h.beforeSetup = func() error {
+			fd, err := strconv.Atoi(raw)
+			if err != nil {
+				return err
+			}
+			var st syscall.Stat_t
+			if err := syscall.Fstat(fd, &st); err != nil {
+				return fmt.Errorf("test did not inherit directory FD: %w", err)
+			}
+			if st.Mode&syscall.S_IFMT != syscall.S_IFDIR {
+				return fmt.Errorf("test FD is not a directory")
+			}
+			return nil
+		}
+	}
+	if failStage := os.Getenv("M2_TEST_ROOTFS_FAIL_STAGE"); failStage != "" {
+		h.rootfsStage = func(stage string) error {
+			if stage == failStage {
+				return fmt.Errorf("injected rootfs failure after %s", stage)
+			}
+			return nil
+		}
+	}
 	switch os.Getenv("M1_TEST_FAULT") {
 	case "setup-error":
 		h.beforeSetup = func() error { return errors.New("injected setup failure") }

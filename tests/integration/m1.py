@@ -15,16 +15,22 @@ ROOT = Path(__file__).resolve().parents[2]
 BIN = ROOT / "bin/gocontainer"
 
 
-def main():
+def main(milestone="M1"):
     if os.geteuid() != 0 or platform.machine() != "x86_64":
         raise SystemExit("M1 integration requires Linux amd64 root; no skip")
-    output = ROOT / "artifacts" / datetime.now(timezone.utc).strftime("m1-%Y%m%dT%H%M%S.%fZ")
+    output = ROOT / "artifacts" / datetime.now(timezone.utc).strftime(milestone.lower()+"-%Y%m%dT%H%M%S.%fZ")
     output.mkdir(parents=True)
     results = []
+    rootfs_temp = tempfile.TemporaryDirectory(prefix="gocontainer-rootfs-tests-")
+    rootfs_path = Path(rootfs_temp.name) / "root fs"
+    shutil.copytree(ROOT / "testdata/rootfs", rootfs_path, symlinks=True)
 
-    def case(name, args, expected=0, expected_stdout=None, env=None, timeout=15):
+    def case(name, args, expected=0, expected_stdout=None, env=None, timeout=15, with_rootfs=True):
         start = time.monotonic()
         record = {"name": name, "argv": [str(arg) for arg in args], "expectedExitCode": expected}
+        if with_rootfs and "run" in record["argv"] and "--rootfs" not in record["argv"]:
+            index = record["argv"].index("run") + 1
+            record["argv"][index:index] = ["--rootfs", str(rootfs_path)]
         try:
             run = subprocess.run(record["argv"], capture_output=True, text=True, timeout=timeout, env=env)
             record.update(exitCode=run.returncode, stdout=run.stdout, stderr=run.stderr)
@@ -42,25 +48,28 @@ def main():
             print(json.dumps(record, indent=2), flush=True)
         return record
 
-    case("M1-01 bootstrap doctor", [BIN, "doctor", "--scope", "bootstrap", "--format", "json"])
-    core = case("M1-02..13 privileged bootstrap matrix", [ROOT / "bin/m1.test", "-test.v", "-test.timeout=120s"], timeout=140)
+    case(milestone+" bootstrap doctor", [BIN, "doctor", "--scope", "bootstrap", "--format", "json"])
+    pattern = "^(TestOptions|TestProtocolRejectsMalformedFrames|TestM1)" if milestone == "M1" else "^TestM2"
+    core = case(milestone+" privileged bootstrap matrix", [ROOT / ("bin/"+milestone.lower()+".test"), "-test.v", "-test.run="+pattern, "-test.timeout=120s"], timeout=140)
     (output / "bootstrap-tests.log").write_text(core.get("stdout", "") + core.get("stderr", ""))
     case("public echo", [BIN, "run", "--hostname", "m1-demo", "--", "/bin/echo", "hello"], expected_stdout="hello\n")
     case("public exit 7", [BIN, "run", "--", "/bin/sh", "-c", "exit 7"], expected=7, expected_stdout="")
     case("missing executable", [BIN, "run", "--", "/m1-does-not-exist"], expected=127, expected_stdout="")
     case("argv without host shell expansion", [BIN, "run", "--", "/bin/echo", "$(echo host-shell)", ";", "*"], expected_stdout="$(echo host-shell) ; *\n")
-    case("payload env allowlist", [BIN, "run", "--", "/usr/bin/env"], expected_stdout="PATH=/usr/bin:/bin\n", env={"PATH": "/usr/bin:/bin", "M1_HOST_SENTINEL": "must-not-leak"})
+    case("payload env allowlist", [BIN, "run", "--", "/bin/busybox", "env"], expected_stdout="PATH=/usr/bin:/bin\n", env={"PATH": "/usr/bin:/bin", "M1_HOST_SENTINEL": "must-not-leak"})
     case("empty hostname rejected", [BIN, "run", "--hostname", "", "--", "/bin/echo"], expected=2)
     case("relative executable rejected", [BIN, "run", "--", "echo"], expected=2)
     case("missing separator rejected", [BIN, "run", "/bin/echo"], expected=2)
     case("internal entry rejected", [BIN, "_bootstrap"], expected=125)
+    case("rootfs required", [BIN, "run", "--", "/bin/echo"], expected=2, with_rootfs=False)
+    case("host root rejected", [BIN, "run", "--rootfs", "/", "--", "/bin/echo"], expected=2)
     with tempfile.TemporaryDirectory(prefix="gocontainer-m1-") as work:
         folder = Path(work)
         folder.chmod(0o755)
-        nonexec = folder / "nonexec"
+        nonexec = rootfs_path / "nonexec"
         nonexec.write_text("not executable")
         nonexec.chmod(0o600)
-        case("non-executable payload", [BIN, "run", "--", nonexec], expected=126, expected_stdout="")
+        case("non-executable payload", [BIN, "run", "--", "/nonexec"], expected=126, expected_stdout="")
         copy = folder / "gocontainer"
         shutil.copyfile(BIN, copy)
         copy.chmod(0o755)
@@ -72,7 +81,7 @@ def main():
     ])
     report = {
         "schemaVersion": 1,
-        "milestone": "M1",
+        "milestone": milestone,
         "timeUTC": datetime.now(timezone.utc).isoformat(),
         "environment": "WSL2" if "microsoft" in platform.release().lower() else "Linux VM/host",
         "kernel": platform.release(), "architecture": platform.machine(),
@@ -87,6 +96,7 @@ def main():
     uid, gid = int(os.environ.get("SUDO_UID", os.getuid())), int(os.environ.get("SUDO_GID", os.getgid()))
     for path in [*output.iterdir(), output]:
         os.chown(path, uid, gid)
+    rootfs_temp.cleanup()
     print(f"Evidence: {output}", flush=True)
     raise SystemExit(0 if report["passed"] else 1)
 

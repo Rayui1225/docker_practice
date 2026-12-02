@@ -33,7 +33,7 @@ func runPlatform(ctx context.Context, opts Options, r *Report) {
 	}
 	r.add("kernel", err, strings.TrimSpace(string(kernel)))
 	err = namespaceProbe(ctx, opts.ProbeTimeout)
-	r.add("namespaces", err, "new pid/uts/mnt/ipc namespaces; private propagation; host identities unchanged")
+	r.add("namespaces", err, "new pid/uts/mnt/ipc/net namespaces; private propagation; host identities unchanged")
 	if opts.Scope == "bootstrap" {
 		r.info("not-covered", "cgroup, controllers, swap, rootfs and security policy are not checked by bootstrap scope")
 	} else {
@@ -149,7 +149,7 @@ func newChild(ctx context.Context, namespaces bool) (*child, error) {
 	c.cmd.ExtraFiles = []*os.File{in}
 	c.cmd.SysProcAttr = &syscall.SysProcAttr{Pdeathsig: syscall.SIGKILL}
 	if namespaces {
-		c.cmd.SysProcAttr.Cloneflags = syscall.CLONE_NEWPID | syscall.CLONE_NEWUTS | syscall.CLONE_NEWNS | syscall.CLONE_NEWIPC
+		c.cmd.SysProcAttr.Cloneflags = syscall.CLONE_NEWPID | syscall.CLONE_NEWUTS | syscall.CLONE_NEWNS | syscall.CLONE_NEWIPC | syscall.CLONE_NEWNET
 	}
 	err = c.cmd.Start()
 	in.Close()
@@ -196,7 +196,7 @@ func namespaceProbe(ctx context.Context, timeout time.Duration) error {
 		}
 	}
 	if probeErr == nil {
-		for _, ns := range []string{"pid", "uts", "mnt", "ipc"} {
+		for _, ns := range []string{"pid", "uts", "mnt", "ipc", "net"} {
 			identity, e := os.Readlink(fmt.Sprintf("/proc/%d/ns/%s", c.cmd.Process.Pid, ns))
 			if e != nil || identity == before[ns] {
 				probeErr = fmt.Errorf("namespace %s not isolated: %s: %v", ns, identity, e)
@@ -214,7 +214,7 @@ func namespaceProbe(ctx context.Context, timeout time.Duration) error {
 
 func hostIdentity() (map[string]string, error) {
 	result := make(map[string]string)
-	for _, ns := range []string{"pid", "uts", "mnt", "ipc"} {
+	for _, ns := range []string{"pid", "uts", "mnt", "ipc", "net"} {
 		v, err := os.Readlink("/proc/self/ns/" + ns)
 		if err != nil {
 			return nil, err

@@ -1,0 +1,85 @@
+M0+M1+M2 smoke start: 2026-11-25T14:37:18+00:00
+make[1]: Entering directory '/root/gocontainer-m0'
+mkdir -p bin
+"/root/gocontainer-m0/.tools/go/bin/go" build -trimpath -o bin/gocontainer ./cmd/gocontainer
+test -z "$('/root/gocontainer-m0/.tools/go/bin/gofmt' -l cmd internal)"
+"/root/gocontainer-m0/.tools/go/bin/go" vet ./...
+"/root/gocontainer-m0/.tools/go/bin/go" test ./...
+ok  	gocontainer/cmd/gocontainer	(cached)
+ok  	gocontainer/internal/bootstrap	(cached)
+ok  	gocontainer/internal/doctor	(cached)
+ok  	gocontainer/internal/rootfs	0.002s
+python3 -m unittest discover -s tests -p 'test_*.py' -v
+test_checksum_failure_preserves_existing_rootfs (test_rootfs.RootfsTests.test_checksum_failure_preserves_existing_rootfs) ... ok
+test_download_checksum_failure_does_not_publish_cache (test_rootfs.RootfsTests.test_download_checksum_failure_does_not_publish_cache) ... download file:///tmp/tmpnxx8an45/download
+ok
+test_non_elf_rejected_even_with_matching_digest (test_rootfs.RootfsTests.test_non_elf_rejected_even_with_matching_digest) ... ok
+test_rebuild_is_deterministic (test_rootfs.RootfsTests.test_rebuild_is_deterministic) ... ok
+test_symlink_escape_rejected (test_rootfs.RootfsTests.test_symlink_escape_rejected) ... ok
+
+----------------------------------------------------------------------
+Ran 5 tests in 0.033s
+
+OK
+rootfs verified: static amd64 BusyBox, checksum, manifest, applets, basic execution
+rootfs published: /tmp/tmpdb8x69kz/rootfs
+rootfs verified: static amd64 BusyBox, checksum, manifest, applets, basic execution
+rootfs verified: static amd64 BusyBox, checksum, manifest, applets, basic execution
+rootfs published: /tmp/tmpdb8x69kz/rootfs
+make[1]: Leaving directory '/root/gocontainer-m0'
+rootfs verified: static amd64 BusyBox, checksum, manifest, applets, basic execution
+make[1]: Entering directory '/root/gocontainer-m0'
+mkdir -p bin
+"/root/gocontainer-m0/.tools/go/bin/go" build -trimpath -o bin/gocontainer ./cmd/gocontainer
+test -n "/sys/fs/cgroup/system.slice/gocontainer-lab.service/lab" || { echo 'CGROUP_PARENT must name the provisioned project subtree' >&2; exit 2; }
+sudo -n timeout --signal=KILL 180s python3 tests/integration/m0.py --cgroup-parent "/sys/fs/cgroup/system.slice/gocontainer-lab.service/lab"
+PASS core doctor
+PASS bootstrap scope
+PASS non-root rejected
+PASS namespace permission failure
+PASS controller not enabled (real cgroup)
+PASS read-only subtree (private bind mount)
+PASS timeout rejected and probes reaped
+PASS 10 repeated probes
+PASS cleanup and host invariants
+Evidence: /root/gocontainer-m0/artifacts/m0-20261125T143720Z
+"/root/gocontainer-m0/.tools/go/bin/go" vet -tags integration ./internal/bootstrap
+"/root/gocontainer-m0/.tools/go/bin/go" test -c -tags integration -o bin/m1.test ./internal/bootstrap
+sudo -n timeout --signal=KILL 180s python3 tests/integration/m1.py
+PASS M1 bootstrap doctor
+PASS M1 privileged bootstrap matrix
+PASS public echo
+PASS public exit 7
+PASS missing executable
+PASS argv without host shell expansion
+PASS payload env allowlist
+PASS empty hostname rejected
+PASS relative executable rejected
+PASS missing separator rejected
+PASS internal entry rejected
+PASS rootfs required
+PASS host root rejected
+PASS non-executable payload
+PASS non-root run rejected
+Evidence: /root/gocontainer-m0/artifacts/m1-20261125T143720.828864Z
+"/root/gocontainer-m0/.tools/go/bin/go" vet -tags integration ./internal/bootstrap ./internal/rootfs
+"/root/gocontainer-m0/.tools/go/bin/go" test -c -tags integration -o bin/m2.test ./internal/bootstrap
+sudo -n timeout --signal=KILL 180s python3 tests/integration/m2.py
+PASS M2 bootstrap doctor
+PASS M2 privileged bootstrap matrix
+PASS public echo
+PASS public exit 7
+PASS missing executable
+PASS argv without host shell expansion
+PASS payload env allowlist
+PASS empty hostname rejected
+PASS relative executable rejected
+PASS missing separator rejected
+PASS internal entry rejected
+PASS rootfs required
+PASS host root rejected
+PASS non-executable payload
+PASS non-root run rejected
+Evidence: /root/gocontainer-m0/artifacts/m2-20261125T143723.241449Z
+make[1]: Leaving directory '/root/gocontainer-m0'
+M0+M1+M2 smoke passed: 2026-11-25T14:37:25+00:00
