@@ -37,6 +37,10 @@ func TestMain(m *testing.M) {
 			os.Exit(payload())
 		case "_m2-payload":
 			os.Exit(m2Payload())
+		case "_m3-payload":
+			os.Exit(m3Payload())
+		case "_m3-harness":
+			os.Exit(m3ParentHarness())
 		case "_m2-harness":
 			os.Exit(m2ParentHarness())
 		case "_harness":

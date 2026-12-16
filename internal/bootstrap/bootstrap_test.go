@@ -15,6 +15,17 @@ func TestOptions(t *testing.T) {
 	if err := valid.Validate(); err != nil {
 		t.Fatal(err)
 	}
+	for _, configure := range []func(*Options){
+		func(o *Options) { o.StopTimeout = -time.Second },
+		func(o *Options) { o.LogLimit = -1 },
+		func(o *Options) { o.LogLimit = (64 << 20) + 1 },
+	} {
+		o := valid
+		configure(&o)
+		if err := o.Validate(); err == nil {
+			t.Fatal("accepted invalid supervision limits")
+		}
+	}
 	for _, name := range []string{"", "-demo", "demo-", "a.b", "hello world", "容器", strings.Repeat("a", 64)} {
 		o := valid
 		o.Hostname = name

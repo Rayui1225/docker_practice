@@ -1,3 +1,5 @@
+//go:build linux && integration
+
 package bootstrap
 
 import (
@@ -16,22 +18,6 @@ import (
 )
 
 const ptraceSeize = 0x4206
-
-// Hooks are private test seams. Production run has no fault flags or inherited
-// environment switches. Only the test binary installs child fault behavior.
-type runHooks struct {
-	started    func(int) error
-	ready      func(int) error
-	exec       func(int) error
-	running    func(int) error
-	startFrame []byte
-	closeStart bool
-	env        []string
-}
-
-func runPlatform(ctx context.Context, opts Options, stdout, stderr *os.File) (Result, error) {
-	return run(ctx, opts, stdout, stderr, runHooks{})
-}
 
 func run(ctx context.Context, opts Options, stdout, stderr *os.File, hooks runHooks) (result Result, resultErr error) {
 	result.ExitCode = 125

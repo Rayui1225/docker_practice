@@ -14,8 +14,8 @@ import (
 
 func init() {
 	if len(os.Args) == 2 && os.Args[1] == "_bootstrap" {
-		// init runs on the startup thread; main remains on that thread. Trace
-		// only this leader, and exec from it, without tracing runtime threads.
+		// Keep main on the startup thread. PID 1 owns payload ptrace and wait4;
+		// integration-only direct exec also runs on this thread.
 		runtime.LockOSThread()
 	}
 }
@@ -34,6 +34,12 @@ func Child() int { return childMain(childHooks{}) }
 func childMain(hooks childHooks) int {
 	if runtime.GOARCH != "amd64" || os.Getpid() != 1 || syscall.Gettid() != os.Getpid() {
 		fmt.Fprintln(os.Stderr, "bootstrap requires the startup thread of namespace PID 1 on linux/amd64")
+		return 125
+	}
+	// NewFile can register a nonblocking pipe with Go's poller. This lets Close
+	// interrupt the supervisor's control reader when the workload exits.
+	if err := syscall.SetNonblock(3, true); err != nil {
+		fmt.Fprintln(os.Stderr, "bootstrap control:", err)
 		return 125
 	}
 	control := os.NewFile(3, "bootstrap-control")
@@ -59,8 +65,11 @@ func childMain(hooks childHooks) int {
 	if err != nil {
 		return fail("config", err, 125)
 	}
-	if config.Type != "CONFIG" || config.Stage != "" || config.Detail != "" || config.Code != 0 {
+	if config.Type != "CONFIG" || config.Signal != 0 || config.Stage != "" || config.Detail != "" || config.Code != 0 {
 		return fail("config", fmt.Errorf("expected CONFIG"), 125)
+	}
+	if !config.Supervise && !hooks.allowHost {
+		return fail("config", fmt.Errorf("production bootstrap requires a PID 1 supervisor"), 125)
 	}
 	opts := Options{Rootfs: config.Rootfs, Hostname: config.Hostname, Args: config.Args, SetupTimeout: time.Second}
 	validate := opts.Validate
@@ -115,6 +124,14 @@ func childMain(hooks childHooks) int {
 	// malformed control data as a valid release of the barrier.
 	if reader.Buffered() != 0 {
 		return fail("start", fmt.Errorf("unexpected data after START"), 125)
+	}
+	if config.Supervise {
+		if hooks.beforeExec != nil {
+			if err := hooks.beforeExec(control, status); err != nil {
+				return fail("exec-prepare", err, 125)
+			}
+		}
+		return supervise(config, reader, control, status)
 	}
 	if err := writeMessage(status, message{Type: "EXECING"}); err != nil {
 		return 125

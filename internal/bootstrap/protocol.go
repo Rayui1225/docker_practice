@@ -11,14 +11,16 @@ import (
 const maxFrame = 64 * 1024
 
 type message struct {
-	Version  int      `json:"version"`
-	Type     string   `json:"type"`
-	Rootfs   string   `json:"rootfs,omitempty"`
-	Hostname string   `json:"hostname,omitempty"`
-	Args     []string `json:"args,omitempty"`
-	Stage    string   `json:"stage,omitempty"`
-	Detail   string   `json:"detail,omitempty"`
-	Code     int      `json:"code,omitempty"`
+	Version   int      `json:"version"`
+	Type      string   `json:"type"`
+	Rootfs    string   `json:"rootfs,omitempty"`
+	Hostname  string   `json:"hostname,omitempty"`
+	Args      []string `json:"args,omitempty"`
+	Stage     string   `json:"stage,omitempty"`
+	Detail    string   `json:"detail,omitempty"`
+	Code      int      `json:"code,omitempty"`
+	Supervise bool     `json:"supervise,omitempty"`
+	Signal    int      `json:"signal,omitempty"`
 }
 
 func writeMessage(w io.Writer, m message) error {
@@ -72,7 +74,7 @@ func readMessage(r *bufio.Reader) (message, error) {
 }
 
 func bareMessage(m message, kind string) bool {
-	return m.Type == kind && m.Rootfs == "" && m.Hostname == "" && m.Args == nil && m.Stage == "" && m.Detail == "" && m.Code == 0
+	return m.Type == kind && !m.Supervise && m.Signal == 0 && m.Rootfs == "" && m.Hostname == "" && m.Args == nil && m.Stage == "" && m.Detail == "" && m.Code == 0
 }
 
 type stageError struct {
@@ -83,7 +85,7 @@ type stageError struct {
 func (e *stageError) Error() string { return e.stage + ": " + e.detail }
 
 func messageError(m message) error {
-	if m.Type != "ERROR" || m.Stage == "" || m.Detail == "" || m.Rootfs != "" || m.Hostname != "" || m.Args != nil ||
+	if m.Type != "ERROR" || m.Supervise || m.Signal != 0 || m.Stage == "" || m.Detail == "" || m.Rootfs != "" || m.Hostname != "" || m.Args != nil ||
 		(m.Code != 125 && m.Code != 126 && m.Code != 127) || (m.Code != 125 && m.Stage != "exec") {
 		return fmt.Errorf("protocol: invalid error response")
 	}

@@ -1,8 +1,8 @@
 # gocontainer
 
-以 Go 實作 Linux container runtime 的學習專案。M0、M1、M2 已完成 WSL／VM 驗收。M2 提供 rootfs／pivot_root、容器 proc／dev／tmp 與獨立 network namespace。驗收紀錄見下方 evidence。
+以 Go 實作 Linux container runtime 的學習專案。M0–M3 已實作：rootfs／pivot_root、五種 namespace、PID 1 supervisor、signals／orphan reaper 與 bounded logs。驗收紀錄見下方 evidence。
 
-開發使用 WSL2；正式環境驗收使用專用 Ubuntu Linux amd64 VM。完整規劃見 [主規格](go_container_runtime_spec_v0.1.md)、[M0 spec](milestone_zero_spec.md)、[M1 spec](milestone_one_spec.md) 與 [M2 spec](milestone_two_spec.md)。
+開發使用 WSL2；正式環境驗收使用專用 Ubuntu Linux amd64 VM。完整規劃見 [主規格](go_container_runtime_spec_v0.1.md)、[M0 spec](milestone_zero_spec.md)、[M1 spec](milestone_one_spec.md)、[M2 spec](milestone_two_spec.md) 與 [M3 spec](milestone_three_spec.md)。
 
 ## 從全新 Ubuntu 到 smoke
 
@@ -28,14 +28,17 @@ sudo ./bin/gocontainer doctor --scope core \
 
 Bootstrap 只驗證 M1 前置能力；完整 core scope 另外檢查 kernel 基線與 cgroup v2。Root 身分不代表能力已具備，doctor 會在短命 child／leaf 實際驗證。檢查失敗會回傳 125；參數錯誤回傳 2。
 
-測試報告存於 `artifacts/m0-*`、`artifacts/m1-*`、`artifacts/m2-*`，完整 smoke 輸出另存 `.log`。實測結論見 [M0 evidence](docs/milestones/m0-evidence.md)、[M1 evidence](docs/milestones/m1-evidence.md)、[M2 evidence](docs/milestones/m2-evidence.md)。
+測試報告存於 `artifacts/m0-*` 至 `artifacts/m3-*`，完整 smoke 輸出另存 `.log`。實測結論見 [M0 evidence](docs/milestones/m0-evidence.md)、[M1 evidence](docs/milestones/m1-evidence.md)、[M2 evidence](docs/milestones/m2-evidence.md)、[M3 evidence](docs/milestones/m3-evidence.md)。
 
 ## 執行 rootfs payload
 
 ```sh
 sudo ./bin/gocontainer run --rootfs ./testdata/rootfs --hostname demo -- /bin/echo hello
 sudo ./bin/gocontainer run --rootfs ./testdata/rootfs -- /bin/sh -c 'ps; hostname; exit 7'
-make integration-m2
+sudo ./bin/gocontainer run --rootfs ./testdata/rootfs \
+  --stop-timeout 3s --log-dir /tmp/demo-logs --log-limit 1048576 \
+  -- /bin/echo hello
+make integration-m3
 ```
 
 `--rootfs` 在 M2 起必填，可使用相對路徑；其中 proc／dev／tmp 必須已是實體目錄，固定 BusyBox fixture 已符合條件。指令必須是容器內絕對路徑，使用 `--` 分隔 runtime flags 與 payload argv，不經 host shell 展開。Hostname 使用單一 1–63 字元 ASCII label，允許英文字母、數字及中間的 hyphen。預設 hostname 是 `gocontainer`。
@@ -44,9 +47,13 @@ make integration-m2
 
 Smoke 嚴格驗證 `testdata/rootfs` 的固定 manifest。要實驗持久檔案寫入，先複製成另一份專用 rootfs；素材工具會拒絕覆寫已改動的 fixture，保留其內容供檢視。
 
-`--setup-timeout` 預設 5 秒，涵蓋 bootstrap 到 kernel exec 事件，不限制 payload 的正常執行時間。Stdin 為 `/dev/null`，stdout／stderr 直接輸出，cwd 為 `/`，payload env 僅有 `PATH=/usr/bin:/bin`。正常退出碼原樣傳回，找不到／無法執行指令為 127／126，bootstrap 錯誤為 125，輸入錯誤為 2。
+`--setup-timeout` 預設 5 秒，涵蓋 bootstrap 到 payload exec 確認，不限制正常執行時間。Stdin 為 `/dev/null`，cwd 為 `/`，payload env 僅有 `PATH=/usr/bin:/bin`。正常退出碼原樣傳回，找不到／無法執行指令為 127／126，runtime 錯誤為 125，輸入錯誤為 2；signal 終止使用 128+signal。
 
-沿用 M1 的短暫 ptrace exec tracking 確認真正 exec；host 政策若拒絕 trace，會在 START 前失敗。Kernel exec event 後即 detach。被 trace 的 exec 有 setuid/file capability 語意限制，詳見 [ADR 0001](docs/adr/0001-bootstrap-and-exec.md)。M2 掛載與 FD 設計見 [ADR 0002](docs/adr/0002-rootfs-and-mount-boundaries.md)。
+M3 的 PID 1 以標準庫 exec-error pipe 與短暫 ptrace exec trap 確認 payload 成功，再 detach 並回報 RUNNING。Ptrace 政策拒絕會回報失敗；被 trace 的 exec 有 setuid/file capability 語意限制。沿革見 [ADR 0001](docs/adr/0001-bootstrap-and-exec.md)、[ADR 0002](docs/adr/0002-rootfs-and-mount-boundaries.md) 與 [ADR 0003](docs/adr/0003-init-signals-and-output.md)。
+
+Ctrl-C／SIGINT、SIGTERM、SIGQUIT 轉送至 workload process group，預設等 3 秒；逾時殺 namespace PID 1，由 kernel 終止整棵 tree。SIGHUP 只轉送。Main 結束後 init 會終止剩餘 descendants 並回收；main 活著時也回收 adopted orphan。啟動尚未完成時中止視為 setup 失敗。
+
+stdout／stderr 各保留並轉送最多 1 MiB prefix，超過後加截斷記號並繼續 drain。可用 `--log-limit` 調整至 1–64 MiB；`--log-dir` 必須尚不存在，結束時保存 `stdout.log`／`stderr.log`。Foreground pipe／terminal 為 best effort：讀者過慢或斷線會停止該 stream 的轉送，避免拖住 workload；要保留完整 bounded prefix，請指定 log-dir。不指定時退出後不保留 logs；monitor SIGKILL 時不保證尚未落盤的輸出。
 
 ## 操作文件
 
@@ -54,4 +61,4 @@ Smoke 嚴格驗證 `testdata/rootfs` 的固定 manifest。要實驗持久檔案�
 - [環境設定、cgroup ownership 與移除方式](docs/environment.md)
 - [M0 設計與失敗邊界](docs/adr/0000-environment-probes.md)
 
-Payload 是 rootful namespace PID 1，使用指定 rootfs 與只有 loopback 的獨立 net namespace。尚未套用 workload cgroup、UID/GID／capability／NNP／seccomp 策略，只執行可信實驗指令。完整 init／signal forwarding／orphan reaper 留給 M3。Ctrl-C／SIGTERM 會取消 CLI 並終止其 child，回 runtime 錯誤；它們尚無 M3 的 workload signal forwarding 語意。
+Init 是 namespace PID 1，payload 是其獨立 process group 的 child。兩者目前仍為 rootful，尚未套用 workload cgroup、UID/GID／capability／NNP／seccomp 策略，只執行可信實驗指令。Host monitor 與 foreground CLI 同一 process；跨命令生命週期與獨立 monitor 留在 M4。

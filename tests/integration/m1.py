@@ -7,6 +7,7 @@ import os
 from pathlib import Path
 import platform
 import shutil
+import signal
 import subprocess
 import tempfile
 import time
@@ -49,7 +50,7 @@ def main(milestone="M1"):
         return record
 
     case(milestone+" bootstrap doctor", [BIN, "doctor", "--scope", "bootstrap", "--format", "json"])
-    pattern = "^(TestOptions|TestProtocolRejectsMalformedFrames|TestM1)" if milestone == "M1" else "^TestM2"
+    pattern = "^(TestOptions|TestProtocolRejectsMalformedFrames|TestM1)" if milestone == "M1" else "^Test"+milestone
     core = case(milestone+" privileged bootstrap matrix", [ROOT / ("bin/"+milestone.lower()+".test"), "-test.v", "-test.run="+pattern, "-test.timeout=120s"], timeout=140)
     (output / "bootstrap-tests.log").write_text(core.get("stdout", "") + core.get("stderr", ""))
     case("public echo", [BIN, "run", "--hostname", "m1-demo", "--", "/bin/echo", "hello"], expected_stdout="hello\n")
@@ -74,6 +75,41 @@ def main(milestone="M1"):
         shutil.copyfile(BIN, copy)
         copy.chmod(0o755)
         case("non-root run rejected", ["setpriv", "--reuid=65534", "--regid=65534", "--clear-groups", copy, "run", "--", "/bin/echo", "must-not-run"], expected=125, expected_stdout="")
+    if milestone == "M3":
+        for flag, value in [("--stop-timeout", "0s"), ("--log-limit", "0"), ("--log-limit", "67108865")]:
+            case("invalid "+flag+"="+value, [BIN, "run", flag, value, "--", "/bin/echo"], expected=2)
+        for sig, code in [(signal.SIGTERM, 23), (signal.SIGINT, 24)]:
+            record = {"name": "public signal "+sig.name, "expectedExitCode": code}
+            process = None
+            try:
+                for name in ["cli-ready", "cli-hup"]:
+                    (rootfs_path / name).unlink(missing_ok=True)
+                script = "trap 'exit 23' TERM; trap 'exit 24' INT; trap 'echo hup >/cli-hup' HUP; echo ready >/cli-ready; while :; do sleep 1; done"
+                process = subprocess.Popen([BIN, "run", "--rootfs", rootfs_path, "--stop-timeout", "2s", "--", "/bin/sh", "-c", script], stdout=subprocess.PIPE, stderr=subprocess.PIPE, text=True)
+                for marker in ["cli-ready", "cli-hup"]:
+                    deadline = time.monotonic() + 5
+                    while not (rootfs_path / marker).exists():
+                        if time.monotonic() > deadline or process.poll() is not None:
+                            raise AssertionError("signal handshake failed: "+marker)
+                        time.sleep(0.005)
+                    if marker == "cli-ready":
+                        process.send_signal(signal.SIGHUP)
+                process.send_signal(sig)
+                stdout, stderr = process.communicate(timeout=5)
+                record.update(exitCode=process.returncode, stdout=stdout, stderr=stderr)
+                if process.returncode != code:
+                    raise AssertionError(f"expected {code}, got {process.returncode}")
+                record["passed"] = True
+            except Exception as error:
+                record.update(passed=False, error=str(error))
+            finally:
+                if process is not None and process.poll() is None:
+                    process.kill()
+                    process.communicate(timeout=5)
+            results.append(record)
+            print(f"{'PASS' if record['passed'] else 'FAIL'} {record['name']}", flush=True)
+            if not record["passed"]:
+                print(json.dumps(record, indent=2), flush=True)
     sources = sorted([
         ROOT / "go.mod", ROOT / "toolchain.lock.json", ROOT / "Makefile",
         *ROOT.glob("cmd/**/*.go"), *ROOT.glob("internal/**/*.go"),

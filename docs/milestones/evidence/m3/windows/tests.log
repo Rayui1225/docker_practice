@@ -1,0 +1,8 @@
+=== RUN   TestOptions
+--- PASS: TestOptions (0.00s)
+=== RUN   TestProtocolRejectsMalformedFrames
+--- PASS: TestProtocolRejectsMalformedFrames (0.00s)
+PASS
+=== RUN   TestUsageErrors
+--- PASS: TestUsageErrors (0.00s)
+PASS

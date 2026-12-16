@@ -12,6 +12,8 @@ func TestUsageErrors(t *testing.T) {
 		{"run", "--", "echo"},
 		{"run", "--hostname", "bad.name", "--", "/bin/echo"},
 		{"run", "--setup-timeout", "0s", "--", "/bin/echo"},
+		{"run", "--stop-timeout", "0s", "--", "/bin/echo"},
+		{"run", "--log-limit", "0", "--", "/bin/echo"},
 		{"run", "/bin/echo"},
 		{"run", "--"},
 		{"doctor"},

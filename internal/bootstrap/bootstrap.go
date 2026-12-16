@@ -15,6 +15,10 @@ type Options struct {
 	Hostname     string
 	Args         []string
 	SetupTimeout time.Duration
+	StopTimeout  time.Duration
+	LogDir       string
+	LogLimit     int64
+	Signals      <-chan os.Signal
 }
 
 // Validate checks input before any process or namespace is created.
@@ -26,6 +30,9 @@ func (o Options) Validate() error {
 }
 
 func (o Options) validateProcess() error {
+	if o.StopTimeout < 0 || o.LogLimit < 0 || o.LogLimit > 64<<20 {
+		return fmt.Errorf("stop-timeout must be non-negative; log-limit must be between 0 and 67108864 bytes")
+	}
 	if len(o.Hostname) == 0 || len(o.Hostname) > 63 {
 		return fmt.Errorf("hostname must contain 1–63 ASCII letters, digits or hyphens")
 	}
@@ -53,12 +60,16 @@ func (o Options) validateProcess() error {
 
 // Result distinguishes an observed exec from a bootstrap failure.
 type Result struct {
-	ExitCode      int
-	Signal        int
-	ExecConfirmed bool
+	ExitCode        int
+	Signal          int
+	ExecConfirmed   bool
+	StdoutTruncated bool
+	StderrTruncated bool
+	StdoutDropped   bool
+	StderrDropped   bool
 }
 
-// Run executes a foreground payload. Stdin is /dev/null; output is direct.
+// Run supervises a foreground payload. Stdin is /dev/null; output is bounded.
 func Run(ctx context.Context, opts Options, stdout, stderr *os.File) (Result, error) {
 	if err := opts.Validate(); err != nil {
 		return Result{ExitCode: 2}, err

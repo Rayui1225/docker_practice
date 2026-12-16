@@ -95,6 +95,9 @@ func runCommand(args []string, stdout, stderr io.Writer) int {
 	flags.StringVar(&opts.Rootfs, "rootfs", "", "dedicated rootfs directory (required)")
 	flags.StringVar(&opts.Hostname, "hostname", "gocontainer", "single hostname label (1–63 ASCII characters)")
 	flags.DurationVar(&opts.SetupTimeout, "setup-timeout", 5*time.Second, "bootstrap deadline, excluding payload execution")
+	flags.DurationVar(&opts.StopTimeout, "stop-timeout", 3*time.Second, "grace period before killing the namespace")
+	flags.StringVar(&opts.LogDir, "log-dir", "", "create a new directory for bounded stdout/stderr logs")
+	flags.Int64Var(&opts.LogLimit, "log-limit", 1<<20, "maximum bytes per output stream (1–67108864)")
 	separator := -1
 	for i, arg := range args {
 		if arg == "--" {
@@ -125,6 +128,10 @@ func runCommand(args []string, stdout, stderr io.Writer) int {
 		}
 		opts.Rootfs = path
 	}
+	if opts.StopTimeout <= 0 || opts.LogLimit <= 0 {
+		fmt.Fprintln(stderr, "stop-timeout and log-limit must be positive")
+		return 2
+	}
 	if err := opts.Validate(); err != nil {
 		fmt.Fprintln(stderr, err)
 		return 2
@@ -135,9 +142,11 @@ func runCommand(args []string, stdout, stderr io.Writer) int {
 		fmt.Fprintln(stderr, "run requires direct stdout/stderr files")
 		return 125
 	}
-	ctx, stop := signal.NotifyContext(context.Background(), os.Interrupt, syscall.SIGTERM)
-	defer stop()
-	result, err := bootstrap.Run(ctx, opts, out, errOut)
+	signals := make(chan os.Signal, 16)
+	signal.Notify(signals, os.Interrupt, syscall.SIGTERM, syscall.SIGHUP, syscall.SIGQUIT)
+	defer signal.Stop(signals)
+	opts.Signals = signals
+	result, err := bootstrap.Run(context.Background(), opts, out, errOut)
 	if err != nil {
 		fmt.Fprintln(stderr, "gocontainer run:", err)
 	}
