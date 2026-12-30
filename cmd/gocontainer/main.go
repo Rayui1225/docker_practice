@@ -15,9 +15,13 @@ import (
 
 	"gocontainer/internal/bootstrap"
 	"gocontainer/internal/doctor"
+	"gocontainer/internal/lifecycle"
 )
 
 func main() {
+	if len(os.Args) == 2 && os.Args[1] == "_monitor" {
+		os.Exit(lifecycle.MonitorMain())
+	}
 	if len(os.Args) == 2 && os.Args[1] == "_bootstrap" {
 		os.Exit(bootstrap.Child())
 	}
@@ -29,15 +33,15 @@ func main() {
 
 func run(args []string, stdout, stderr io.Writer) int {
 	if len(args) == 0 {
-		fmt.Fprintln(stderr, "usage: gocontainer doctor|run ...")
+		fmt.Fprintln(stderr, "usage: gocontainer doctor|run|create|start|state|ps|logs|wait|kill|stop|delete ...")
 		return 2
 	}
 	if args[0] == "run" {
 		return runCommand(args[1:], stdout, stderr)
 	}
 	if args[0] != "doctor" {
-		fmt.Fprintln(stderr, "unknown command; use doctor or run")
-		return 2
+		code, err := lifecycle.Command(args, stdout, stderr)
+		return finish(args[0], code, err, stderr)
 	}
 	flags := flag.NewFlagSet("doctor", flag.ContinueOnError)
 	flags.SetOutput(stderr)
@@ -88,10 +92,25 @@ func run(args []string, stdout, stderr io.Writer) int {
 	return 0
 }
 
+func finish(op string, code int, err error, stderr io.Writer) int {
+	if err != nil {
+		fmt.Fprintf(stderr, "gocontainer %s: %v\n", op, err)
+		if code == 0 {
+			return 125
+		}
+	}
+	return code
+}
+
 func runCommand(args []string, stdout, stderr io.Writer) int {
+	id := ""
+	if len(args) > 0 && len(args[0]) > 0 && args[0][0] != '-' {
+		id, args = args[0], args[1:]
+	}
 	flags := flag.NewFlagSet("run", flag.ContinueOnError)
 	flags.SetOutput(stderr)
 	var opts bootstrap.Options
+	rm := flags.Bool("rm", false, "delete named container after exit")
 	flags.StringVar(&opts.Rootfs, "rootfs", "", "dedicated rootfs directory (required)")
 	flags.StringVar(&opts.Hostname, "hostname", "gocontainer", "single hostname label (1–63 ASCII characters)")
 	flags.DurationVar(&opts.SetupTimeout, "setup-timeout", 5*time.Second, "bootstrap deadline, excluding payload execution")
@@ -116,8 +135,8 @@ func runCommand(args []string, stdout, stderr io.Writer) int {
 		}
 		return 2
 	}
-	if separator < 0 || flags.NArg() != 0 {
-		fmt.Fprintln(stderr, "usage: gocontainer run --rootfs PATH [--hostname NAME] [--setup-timeout 5s] -- /absolute/command [args...]")
+	if separator < 0 || flags.NArg() != 0 || (*rm && id == "") {
+		fmt.Fprintln(stderr, "usage: gocontainer run [ID [--rm]] --rootfs PATH [options] -- /absolute/command [args...]")
 		return 2
 	}
 	if opts.Rootfs != "" {
@@ -146,6 +165,10 @@ func runCommand(args []string, stdout, stderr io.Writer) int {
 	signal.Notify(signals, os.Interrupt, syscall.SIGTERM, syscall.SIGHUP, syscall.SIGQUIT)
 	defer signal.Stop(signals)
 	opts.Signals = signals
+	if id != "" {
+		code, err := lifecycle.Run(id, opts, *rm, out, errOut)
+		return finish("run", code, err, stderr)
+	}
 	result, err := bootstrap.Run(context.Background(), opts, out, errOut)
 	if err != nil {
 		fmt.Fprintln(stderr, "gocontainer run:", err)

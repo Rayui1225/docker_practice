@@ -21,7 +21,7 @@ type streamLog struct {
 // drainStream always consumes the pipe, even after its bounded prefix fills or
 // the foreground sink stops accepting data. No workload write depends on a user
 // reading stdout. Opening a pipe via proc gives an independent O_NONBLOCK flag.
-func drainStream(source *os.File, sink *os.File, limit int64, path string) streamLog {
+func drainStream(source *os.File, sink *os.File, limit int64, path string, live *os.File) streamLog {
 	defer source.Close()
 	var log streamLog
 	fd := -1
@@ -58,12 +58,18 @@ func drainStream(source *os.File, sink *os.File, limit int64, path string) strea
 		}
 	}
 	buffer := make([]byte, 32*1024)
+	record := func(data []byte) {
+		if live != nil && log.err == nil && len(data) > 0 {
+			_, log.err = live.Write(data)
+		}
+		forward(data)
+	}
 	for {
 		n, readErr := source.Read(buffer)
 		if n > 0 {
 			keep := min(int64(n), limit-int64(len(log.data)))
 			log.data = append(log.data, buffer[:keep]...)
-			forward(buffer[:keep])
+			record(buffer[:keep])
 			if keep < int64(n) {
 				log.truncated = true
 			}
@@ -77,7 +83,7 @@ func drainStream(source *os.File, sink *os.File, limit int64, path string) strea
 	}
 	if log.truncated {
 		log.data = append(log.data, truncationMarker...)
-		forward([]byte(truncationMarker))
+		record([]byte(truncationMarker))
 	}
 	if path != "" {
 		file, err := os.OpenFile(path, os.O_WRONLY|os.O_CREATE|os.O_EXCL, 0o600)

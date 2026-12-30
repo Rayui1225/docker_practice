@@ -20,8 +20,15 @@ func supervise(config message, control *bufio.Reader, controlFile, status *os.Fi
 	signals := make(chan os.Signal, 32)
 	signal.Notify(signals, syscall.SIGCHLD, syscall.SIGTERM, syscall.SIGINT, syscall.SIGHUP, syscall.SIGQUIT)
 	defer signal.Stop(signals)
+	env := []string{"PATH=/usr/bin:/bin"}
+	if config.Env != nil {
+		env = *config.Env
+	}
+	if config.Cwd == "" {
+		config.Cwd = "/"
+	}
 	proc, err := os.StartProcess(config.Args[0], config.Args, &os.ProcAttr{
-		Dir: "/", Env: []string{"PATH=/usr/bin:/bin"},
+		Dir: config.Cwd, Env: env,
 		Files: []*os.File{os.Stdin, os.Stdout, os.Stderr},
 		Sys:   &syscall.SysProcAttr{Setpgid: true, Ptrace: true},
 	})
@@ -136,5 +143,5 @@ func supervise(config message, control *bufio.Reader, controlFile, status *os.Fi
 func validSignalMessage(m message) bool {
 	sig := m.Signal
 	m.Signal = 0
-	return bareMessage(m, "SIGNAL") && (sig == int(syscall.SIGTERM) || sig == int(syscall.SIGINT) || sig == int(syscall.SIGHUP) || sig == int(syscall.SIGQUIT))
+	return bareMessage(m, "SIGNAL") && sig > 0 && sig <= 64 && sig != int(syscall.SIGKILL)
 }

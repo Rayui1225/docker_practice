@@ -55,6 +55,7 @@ make integration CGROUP_PARENT=/sys/fs/cgroup/system.slice/gocontainer-lab.servi
 make integration-m1
 make integration-m2
 make integration-m3
+make integration-m4
 make smoke CGROUP_PARENT=/sys/fs/cgroup/system.slice/gocontainer-lab.service/lab
 ```
 
@@ -62,7 +63,7 @@ make smoke CGROUP_PARENT=/sys/fs/cgroup/system.slice/gocontainer-lab.service/lab
 
 ## M1 開發與故障注入
 
-`make integration` 依序包含 M0–M3；`make integration-m0` 可只跑 M0，`make integration-m1`／`make integration-m2`／`make integration-m3` 不需要 cgroup parent。各自會先重建 CLI，再以一般使用者編譯帶 `integration` build tag 的測試 binary，用 sudo 執行實機測試；production binary 不包含這個 tag 的故障注入、測試 harness 或 security spike。
+`make integration` 依序包含 M0–M4，只有 M0 需要 cgroup parent。M1–M3 使用帶 `integration` build tag 的測試 binary，production binary 不包含測試 harness 或 security spike。M4 全程使用公開 CLI。
 
 `internal/bootstrap/integration_linux_test.go` 的 TestMain 供測試 child、payload 與 parent-death harness 使用。測試可在 READY 握手暫停 parent，以確認 marker 尚未建立；可以注入 setup 錯誤、錯版／錯序／超長／截斷訊息、ready／exec stall、EXECING 後 exit 0。沒有公開的故障 flags，也不繼承 host 的測試環境變數來改變 production 行為。
 
@@ -85,3 +86,9 @@ Parent 不建立 host 暫存掛載目錄；child 在自己的 mount namespace �
 `make integration-m3` 執行 `TestM3` 與公開 CLI 案例。包括 process group forwarding、main 仍活著時 orphan 回收、setsid worker 的 timeout／main exit 清理、monitor SIGKILL、FD 200、START barrier、context cancellation、exec 前 exit 0、log 失敗及既有檔案保護。兩個 stream 各輸出 32 MiB，分別測正常、無人讀取與 reader 已中斷的 foreground sink；檢查 bounded logs、截斷記號與 caller 的 FD flags 未被改動。
 
 Go helper 的 main／workers 都在專用 rootfs 內執行，測試同步使用 ready markers、signal handlers 與有 deadline 的輪詢。`m3.py` 另對公開 CLI 本身送 HUP 後再送 TERM／INT，確認 CLI 沒把 signals 全折成 context cancel。測試來源 SHA-256 與原始輸出保存於 report；最終記錄見 [M3 evidence](milestones/m3-evidence.md)。
+
+## M4 跨命令驗收
+
+更新 Linux 副本時要一併複製 `examples/`，設定測試會讀取範例。先建置 rootfs，再執行 `make integration-m4`。測試使用隨機 ID、獨立 rootfs 副本、每個命令的 timeout 與外層 180 秒 watchdog。案例會實際停止測試容器的 monitor 或 init，並驗證退出紀錄、身分及清理。查看 [M4 實測](milestones/m4-evidence.md)。
+
+WSL 安裝 gcc 時，可另執行 `CGO_ENABLED=1 .tools/go/bin/go test -race ./internal/lifecycle ./internal/bootstrap`。這只對單元測試啟用 race detector，正式執行檔維持 CGO_ENABLED=0。

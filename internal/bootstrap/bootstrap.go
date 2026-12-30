@@ -19,6 +19,28 @@ type Options struct {
 	LogDir       string
 	LogLimit     int64
 	Signals      <-chan os.Signal
+	Env          []string
+	Cwd          string
+	Stdin        *os.File
+	Managed      *Session
+}
+
+// Session connects the per-container monitor to the init event loop.
+// Ready suspends the setup deadline until Start releases the barrier.
+type Session struct {
+	Ready    func(int) error
+	Running  func() error
+	Start    <-chan struct{}
+	Commands <-chan Command
+	Logs     [2]*os.File
+}
+
+// Command targets the monitor's own init handle. A positive grace period
+// requests escalation, while a plain signal never arms the stop timer.
+type Command struct {
+	Signal int
+	Grace  time.Duration
+	Reply  chan error
 }
 
 // Validate checks input before any process or namespace is created.
@@ -63,13 +85,14 @@ type Result struct {
 	ExitCode        int
 	Signal          int
 	ExecConfirmed   bool
+	ExitKnown       bool
 	StdoutTruncated bool
 	StderrTruncated bool
 	StdoutDropped   bool
 	StderrDropped   bool
 }
 
-// Run supervises a foreground payload. Stdin is /dev/null; output is bounded.
+// Run supervises one payload. Unspecified stdin defaults to /dev/null.
 func Run(ctx context.Context, opts Options, stdout, stderr *os.File) (Result, error) {
 	if err := opts.Validate(); err != nil {
 		return Result{ExitCode: 2}, err

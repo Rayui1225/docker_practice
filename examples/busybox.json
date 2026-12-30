@@ -1,0 +1,11 @@
+{
+  "schemaVersion": 1,
+  "rootfs": "../testdata/rootfs",
+  "hostname": "demo",
+  "process": {
+    "args": ["/bin/sh", "-c", "echo hello; sleep 10; exit 7"],
+    "env": ["PATH=/bin:/usr/bin"],
+    "cwd": "/"
+  },
+  "network": {"mode": "none"}
+}

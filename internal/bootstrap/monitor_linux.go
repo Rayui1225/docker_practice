@@ -40,8 +40,7 @@ func runPlatform(ctx context.Context, opts Options, stdout, stderr *os.File) (Re
 	return monitor(ctx, opts, stdout, stderr)
 }
 
-// monitor is the foreground host monitor. M4 will separate its lifetime from
-// the CLI. It owns init's wait; PID 1 exclusively owns all workload waits.
+// monitor owns init's wait. PID 1 exclusively owns all workload waits.
 func monitor(ctx context.Context, opts Options, stdout, stderr *os.File) (result Result, resultErr error) {
 	return monitorRun(ctx, opts, stdout, stderr, runHooks{})
 }
@@ -123,12 +122,19 @@ func monitorRun(ctx context.Context, opts Options, stdout, stderr *os.File, hook
 		return result, err
 	}
 	defer null.Close()
+	stdin := opts.Stdin
+	if stdin == nil {
+		stdin = null
+	}
+	if info, err := stdin.Stat(); err != nil || info.IsDir() {
+		return result, fmt.Errorf("invalid stdin")
+	}
 	// Pdeathsig is tied to the creating Linux thread, not the Go goroutine.
 	runtime.LockOSThread()
 	defer runtime.UnlockOSThread()
 	proc, err := os.StartProcess("/proc/self/exe", []string{"gocontainer", "_bootstrap"}, &os.ProcAttr{
 		Dir: "/", Env: append([]string{"PATH=/usr/bin:/bin", "GOMAXPROCS=2"}, hooks.env...),
-		Files: []*os.File{null, outW, errW, controlR, statusW, fs.Source},
+		Files: []*os.File{stdin, outW, errW, controlR, statusW, fs.Source},
 		Sys: &syscall.SysProcAttr{
 			Cloneflags: syscall.CLONE_NEWPID | syscall.CLONE_NEWUTS | syscall.CLONE_NEWNS | syscall.CLONE_NEWIPC | syscall.CLONE_NEWNET,
 			Pdeathsig:  syscall.SIGKILL,
@@ -151,8 +157,14 @@ func monitorRun(ctx context.Context, opts Options, stdout, stderr *os.File, hook
 		return filepath.Join(opts.LogDir, name)
 	}
 	outDone, errDone := make(chan streamLog, 1), make(chan streamLog, 1)
-	go func() { outDone <- drainStream(outR, stdout, logLimit, logPath("stdout.log")) }()
-	go func() { errDone <- drainStream(errR, stderr, logLimit, logPath("stderr.log")) }()
+	var logs [2]*os.File
+	var commands <-chan Command
+	var start <-chan struct{}
+	if opts.Managed != nil {
+		logs, commands = opts.Managed.Logs, opts.Managed.Commands
+	}
+	go func() { outDone <- drainStream(outR, stdout, logLimit, logPath("stdout.log"), logs[0]) }()
+	go func() { errDone <- drainStream(errR, stderr, logLimit, logPath("stderr.log"), logs[1]) }()
 	// Kill and wait before joining drains, so descendants cannot hold pipes open.
 	defer func() {
 		if !waited {
@@ -176,7 +188,6 @@ func monitorRun(ctx context.Context, opts Options, stdout, stderr *os.File, hook
 		}
 	}
 	deadline := time.Now().Add(opts.SetupTimeout)
-	_ = statusR.SetReadDeadline(deadline)
 	_ = controlW.SetWriteDeadline(deadline)
 	events := make(chan statusEvent, 1)
 	readerDone := make(chan struct{})
@@ -186,9 +197,6 @@ func monitorRun(ctx context.Context, opts Options, stdout, stderr *os.File, hook
 		reader := bufio.NewReaderSize(statusR, maxFrame)
 		for {
 			m, err := readMessage(reader)
-			if bareMessage(m, "RUNNING") {
-				_ = statusR.SetReadDeadline(time.Time{})
-			}
 			select {
 			case events <- statusEvent{m, err}:
 			case <-readerStop:
@@ -200,7 +208,11 @@ func monitorRun(ctx context.Context, opts Options, stdout, stderr *os.File, hook
 		}
 	}()
 	defer func() { close(readerStop); statusR.Close(); <-readerDone }()
-	if err := writeMessage(controlW, message{Type: "CONFIG", Supervise: true, Rootfs: opts.Rootfs, Hostname: opts.Hostname, Args: opts.Args}); err != nil {
+	config := message{Type: "CONFIG", Supervise: true, Rootfs: opts.Rootfs, Hostname: opts.Hostname, Args: opts.Args, Cwd: opts.Cwd}
+	if opts.Env != nil {
+		config.Env = &opts.Env
+	}
+	if err := writeMessage(controlW, config); err != nil {
 		return result, err
 	}
 	setup := time.NewTimer(time.Until(deadline))
@@ -219,7 +231,7 @@ func monitorRun(ctx context.Context, opts Options, stdout, stderr *os.File, hook
 	var terminal *message
 	var exit initExit
 	var stageErr error
-	sendSignal := func(sig syscall.Signal) error {
+	sendSignal := func(sig syscall.Signal, grace time.Duration) error {
 		_ = controlW.SetWriteDeadline(time.Now().Add(250 * time.Millisecond))
 		if err := writeMessage(controlW, message{Type: "SIGNAL", Signal: int(sig)}); err != nil {
 			if errors.Is(err, syscall.EPIPE) {
@@ -227,14 +239,37 @@ func monitorRun(ctx context.Context, opts Options, stdout, stderr *os.File, hook
 			} // EXIT may already be in flight.
 			return err
 		}
-		if sig != syscall.SIGHUP && stopTimer == nil {
-			stopTimer = time.NewTimer(stopTimeout)
+		if sig != syscall.SIGHUP && grace > 0 && stopTimer == nil {
+			stopTimer = time.NewTimer(grace)
 			stopC = stopTimer.C
 		}
 		return nil
 	}
 	for !waited || !eof {
 		select {
+		case <-start:
+			start = nil
+			phase = "exec"
+			deadline = time.Now().Add(opts.SetupTimeout)
+			setup.Reset(opts.SetupTimeout)
+			_ = controlW.SetWriteDeadline(deadline)
+			if err := writeMessage(controlW, message{Type: "START"}); err != nil {
+				return result, err
+			}
+		case cmd := <-commands:
+			var err error
+			switch {
+			case waited || eof || phase == "exited":
+				err = os.ErrProcessDone
+			case cmd.Signal == int(syscall.SIGKILL):
+				err = proc.Kill()
+				forced = forced || err == nil
+			case phase != "running" || !validSignalMessage(message{Type: "SIGNAL", Signal: cmd.Signal}):
+				err = fmt.Errorf("invalid signal or workload is not running")
+			default:
+				err = sendSignal(syscall.Signal(cmd.Signal), cmd.Grace)
+			}
+			cmd.Reply <- err
 		case event := <-events:
 			if event.err != nil {
 				if event.err != io.EOF {
@@ -253,14 +288,28 @@ func monitorRun(ctx context.Context, opts Options, stdout, stderr *os.File, hook
 						return result, err
 					}
 				}
-				phase = "exec"
-				if err := writeMessage(controlW, message{Type: "START"}); err != nil {
-					return result, err
+				if opts.Managed != nil {
+					setup.Stop()
+					phase = "created"
+					if err := opts.Managed.Ready(proc.Pid); err != nil {
+						return result, err
+					}
+					start = opts.Managed.Start
+				} else {
+					phase = "exec"
+					if err := writeMessage(controlW, message{Type: "START"}); err != nil {
+						return result, err
+					}
 				}
 			case phase == "exec" && bareMessage(m, "RUNNING"):
 				phase = "running"
 				result.ExecConfirmed = true
 				setup.Stop()
+				if opts.Managed != nil {
+					if err := opts.Managed.Running(); err != nil {
+						return result, err
+					}
+				}
 				if hooks.running != nil {
 					if err := hooks.running(proc.Pid); err != nil {
 						return result, err
@@ -285,14 +334,17 @@ func monitorRun(ctx context.Context, opts Options, stdout, stderr *os.File, hook
 				continue
 			}
 			if sig, ok := event.(syscall.Signal); ok && phase != "exited" && !eof && !waited {
-				if err := sendSignal(sig); err != nil {
+				if err := sendSignal(sig, stopTimeout); err != nil {
 					return result, fmt.Errorf("forward signal: %w", err)
 				}
 			}
 		case <-ctxDone:
 			ctxDone = nil
+			if !result.ExecConfirmed {
+				return result, ctx.Err()
+			}
 			if phase != "exited" && !eof && !waited {
-				if err := sendSignal(syscall.SIGTERM); err != nil {
+				if err := sendSignal(syscall.SIGTERM, stopTimeout); err != nil {
 					return result, err
 				}
 			}
@@ -312,7 +364,8 @@ func monitorRun(ctx context.Context, opts Options, stdout, stderr *os.File, hook
 		}
 		return result, stageErr
 	}
-	if forced && result.ExecConfirmed && exit.state.Sys().(syscall.WaitStatus).Signal() == syscall.SIGKILL {
+	if forced && exit.state.Sys().(syscall.WaitStatus).Signal() == syscall.SIGKILL {
+		result.ExitKnown = result.ExecConfirmed
 		result.ExitCode, result.Signal = 137, int(syscall.SIGKILL)
 		return result, nil
 	}
@@ -320,6 +373,7 @@ func monitorRun(ctx context.Context, opts Options, stdout, stderr *os.File, hook
 		return result, fmt.Errorf("init exited without a matching workload EXIT record: %s", exit.state)
 	}
 	result.ExitCode, result.Signal = terminal.Code, terminal.Signal
+	result.ExitKnown = true
 	return result, nil
 }
 

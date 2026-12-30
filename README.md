@@ -1,8 +1,8 @@
 # gocontainer
 
-以 Go 實作 Linux container runtime 的學習專案。M0–M3 已實作：rootfs／pivot_root、五種 namespace、PID 1 supervisor、signals／orphan reaper 與 bounded logs。驗收紀錄見下方 evidence。
+以 Go 實作 Linux container runtime 的學習專案。M0–M4 已完成 WSL 與 VM 驗收。具名容器有獨立 monitor，可從不同 CLI 啟動、查詢、停止及刪除。
 
-開發使用 WSL2；正式環境驗收使用專用 Ubuntu Linux amd64 VM。完整規劃見 [主規格](go_container_runtime_spec_v0.1.md)、[M0 spec](milestone_zero_spec.md)、[M1 spec](milestone_one_spec.md)、[M2 spec](milestone_two_spec.md) 與 [M3 spec](milestone_three_spec.md)。
+開發使用 WSL2，正式驗收使用專用 Ubuntu Linux amd64 VM。完整規劃見 [主規格](go_container_runtime_spec_v0.1.md)、[M0](milestone_zero_spec.md)、[M1](milestone_one_spec.md)、[M2](milestone_two_spec.md)、[M3](milestone_three_spec.md) 與 [M4](milestone_four_spec.md)。
 
 ## 從全新 Ubuntu 到 smoke
 
@@ -28,9 +28,35 @@ sudo ./bin/gocontainer doctor --scope core \
 
 Bootstrap 只驗證 M1 前置能力；完整 core scope 另外檢查 kernel 基線與 cgroup v2。Root 身分不代表能力已具備，doctor 會在短命 child／leaf 實際驗證。檢查失敗會回傳 125；參數錯誤回傳 2。
 
-測試報告存於 `artifacts/m0-*` 至 `artifacts/m3-*`，完整 smoke 輸出另存 `.log`。實測結論見 [M0 evidence](docs/milestones/m0-evidence.md)、[M1 evidence](docs/milestones/m1-evidence.md)、[M2 evidence](docs/milestones/m2-evidence.md)、[M3 evidence](docs/milestones/m3-evidence.md)。
+測試報告存於 `artifacts/m0-*` 至 `artifacts/m4-*`，完整 smoke 輸出另存 `.log`。實測結論見 [M0](docs/milestones/m0-evidence.md)、[M1](docs/milestones/m1-evidence.md)、[M2](docs/milestones/m2-evidence.md)、[M3](docs/milestones/m3-evidence.md)、[M4](docs/milestones/m4-evidence.md)。
 
-## 執行 rootfs payload
+## 用不同 CLI 管理同一個容器
+
+在 Linux 工作副本內完成上方建置後，使用 [BusyBox 設定](examples/busybox.json)。`create` 會先準備環境並保留 PID 1，直到 `start` 才執行 shell。範例會印出 hello，等待十秒，再退出 7。
+
+```sh
+sudo ./bin/gocontainer create demo --config examples/busybox.json
+sudo ./bin/gocontainer state demo
+sudo ./bin/gocontainer start demo
+sudo ./bin/gocontainer ps
+sudo ./bin/gocontainer wait demo
+echo "$?"  # 7
+sudo ./bin/gocontainer logs demo
+sudo ./bin/gocontainer delete demo
+```
+
+執行期間可從另一個終端用 `sudo ./bin/gocontainer kill demo TERM` 單次送出訊號，或用 `sudo ./bin/gocontainer stop demo --timeout 3s` 要求停止並在逾時後終止整棵程序樹。執行中的容器必須先停止，或明確指定 `delete demo --force`。已停止的容器可重複 stop。重複 delete、重新 start 已停止的容器都回 125。
+
+具名 `run` 會接上 stdin pipe、輸出和退出碼。省略 `--rm` 時會保存記錄與 logs，直到 delete。以下範例會自動清理。
+
+```sh
+echo hello | sudo ./bin/gocontainer run demo --rm --rootfs testdata/rootfs -- /bin/cat
+make integration-m4
+```
+
+設定中的相對 rootfs 以設定檔所在目錄為準。CLI 的 `--rootfs` 以目前工作目錄為準。具名容器使用 `/run/gocontainer/<id>` 和 `/var/lib/gocontainer/<id>`，stdout 與 stderr 各預設保存前 1 MiB。若 monitor 消失又找不到退出紀錄，state 顯示 unknown，wait 回 125。詳見 [M4 設計](docs/adr/0004-lifecycle.md)。
+
+## 不帶 ID 的前景 run（沿用 M3）
 
 ```sh
 sudo ./bin/gocontainer run --rootfs ./testdata/rootfs --hostname demo -- /bin/echo hello
@@ -61,4 +87,4 @@ stdout／stderr 各保留並轉送最多 1 MiB prefix，超過後加截斷記號
 - [環境設定、cgroup ownership 與移除方式](docs/environment.md)
 - [M0 設計與失敗邊界](docs/adr/0000-environment-probes.md)
 
-Init 是 namespace PID 1，payload 是其獨立 process group 的 child。兩者目前仍為 rootful，尚未套用 workload cgroup、UID/GID／capability／NNP／seccomp 策略，只執行可信實驗指令。Host monitor 與 foreground CLI 同一 process；跨命令生命週期與獨立 monitor 留在 M4。
+Init 是 namespace PID 1，payload 是其獨立 process group 的 child。兩者目前仍為 rootful，尚未套用 workload cgroup、UID/GID／capability／NNP／seccomp 策略，只執行可信實驗指令。
